@@ -55,6 +55,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/renovar", "/api/auth/recuperar-senha",
                                 "/api/auth/redefinir-senha", "/api/auth/redefinir-senha/validar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/publico/propostas/*").permitAll()
                         .requestMatchers("/api/auth/sair", "/api/auth/trocar-senha").authenticated()
                         .anyRequest().hasRole("ADMIN"))
                 .exceptionHandling(e -> e

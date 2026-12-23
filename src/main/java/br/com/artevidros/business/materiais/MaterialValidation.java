@@ -16,6 +16,9 @@ public class MaterialValidation extends GenericValidation<MaterialModel> impleme
     static final BigDecimal PRECO_MAX = new BigDecimal("999999.99");
     private static final Pattern PRECO = Pattern.compile("-?[0-9]+(\\.[0-9]{1,2})?");
 
+    static final int ESPESSURA_MIN = 2;
+    static final int ESPESSURA_MAX = 30;
+    static final String MSG_SO_VIDRO = "Espessura e temperado só valem para vidro.";
     static final String MSG_PARES = "Vidro usa unidade m²; as demais categorias usam un, kit ou barra.";
     static final String MSG_PRECO_FORMATO = "Informe o preço com vírgula e até 2 casas decimais.";
     static final String MSG_PRECO_FAIXA = "O preço deve ser de R$ 0,01 até R$ 999.999,99.";
@@ -38,6 +41,7 @@ public class MaterialValidation extends GenericValidation<MaterialModel> impleme
                 || m.getPreco().scale() > 2) {
             erros.add(new ErroCampo("preco", MSG_PRECO_FAIXA));
         }
+        validarVidro(m.getCategoria(), m.getEspessuraMm(), m.isTemperado(), erros);
         lancarSeHouver(erros);
     }
 
@@ -59,7 +63,23 @@ public class MaterialValidation extends GenericValidation<MaterialModel> impleme
         if (erroPreco != null) {
             erros.add(new ErroCampo("preco", erroPreco));
         }
+        validarVidro(categoria, req.espessuraMm(), Boolean.TRUE.equals(req.temperado()), erros);
         return erros;
+    }
+
+    /** Espessura (2 a 30 mm) e indicador de temperado só valem para a categoria Vidro (HU-16). */
+    private static void validarVidro(CategoriaMaterial categoria, Integer espessura, boolean temperado,
+            List<ErroCampo> erros) {
+        if (categoria == null) {
+            return;
+        }
+        if (categoria != CategoriaMaterial.VIDRO) {
+            if (espessura != null || temperado) {
+                erros.add(new ErroCampo("espessuraMm", MSG_SO_VIDRO));
+            }
+        } else if (espessura != null && (espessura < ESPESSURA_MIN || espessura > ESPESSURA_MAX)) {
+            erros.add(new ErroCampo("espessuraMm", "A espessura deve ser de 2 a 30 mm."));
+        }
     }
 
     private static void validarNome(String nome, List<ErroCampo> erros) {

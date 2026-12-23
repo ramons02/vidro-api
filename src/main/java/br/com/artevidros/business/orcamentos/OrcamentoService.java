@@ -1,0 +1,274 @@
+package br.com.artevidros.business.orcamentos;
+
+import br.com.artevidros.business.clientes.ClienteModel;
+import br.com.artevidros.business.clientes.IClienteRepository;
+import br.com.artevidros.business.materiais.CategoriaMaterial;
+import br.com.artevidros.business.materiais.IMaterialRepository;
+import br.com.artevidros.business.materiais.MaterialModel;
+import br.com.artevidros.business.materiais.UnidadeMaterial;
+import br.com.artevidros.business.orcamentos.calculo.CalculoOrcamento;
+import br.com.artevidros.business.orcamentos.calculo.CalculoOrcamento.ItemCalculado;
+import br.com.artevidros.business.orcamentos.calculo.CalculoVidro;
+import br.com.artevidros.business.orcamentos.calculo.ResultadoOrcamento;
+import br.com.artevidros.business.orcamentos.calculo.ResultadoVidro;
+import br.com.artevidros.business.orcamentos.esquadria.IEsquadriaService;
+import br.com.artevidros.core.dtos.ErroCampo;
+import br.com.artevidros.core.exceptions.CamposInvalidosException;
+import br.com.artevidros.core.exceptions.HttpException;
+import br.com.artevidros.core.exceptions.NegocioException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class OrcamentoService implements IOrcamentoService {
+
+    static final String MSG_NAO_ENCONTRADO = "Orçamento não encontrado.";
+    static final String MSG_CLIENTE = "Escolha o cliente.";
+    static final String MSG_SEM_ITEM = "O orçamento precisa de ao menos um item.";
+    static final String MSG_MATERIAL = "Material inativo. Escolha outro tipo de vidro.";
+    static final String MSG_ITEM = "Item não pertence a este orçamento.";
+    static final String MSG_SOMENTE_LEITURA = "Orçamento enviado não pode ser alterado.";
+    static final String MSG_CONFLITO = "O orçamento foi alterado em outro aparelho.";
+
+    private final IOrcamentoRepository repository;
+    private final IClienteRepository clientes;
+    private final IMaterialRepository materiais;
+    private final OrcamentoMapper mapper;
+    private final IOrcamentoValidation validation;
+    private final OrcamentoProperties propriedades;
+    private final IEsquadriaService esquadrias;
+
+    public OrcamentoService(IOrcamentoRepository repository, IClienteRepository clientes, IMaterialRepository materiais,
+            OrcamentoMapper mapper, IOrcamentoValidation validation, OrcamentoProperties propriedades,
+            IEsquadriaService esquadrias) {
+        this.repository = repository;
+        this.clientes = clientes;
+        this.materiais = materiais;
+        this.mapper = mapper;
+        this.validation = validation;
+        this.propriedades = propriedades;
+        this.esquadrias = esquadrias;
+    }
+
+    @Override
+    @Transactional
+    public ResultadoCriacao criar(OrcamentoRequest req) {
+        exigirValido(validation.validarRequest(req, false));
+        UUID idLocal = req.idLocal() == null || req.idLocal().isBlank() ? UUID.randomUUID()
+                : OrcamentoValidation.lerIdLocal(req.idLocal());
+        Optional<OrcamentoModel> existente = repository.buscarPorIdLocal(idLocal);
+        if (existente.isPresent()) {
+            return new ResultadoCriacao(dto(existente.get()), false);
+        }
+        exigirClienteAtivo(req.clienteId());
+        List<OrcamentoRequest.ItemRequest> pedidos = exigirItens(req);
+        List<OrcamentoItemModel> itens = montarItens(pedidos, Map.of(), null);
+
+        OrcamentoModel o = new OrcamentoModel();
+        o.setIdLocal(idLocal);
+        o.setClienteId(req.clienteId());
+        o.setDescricao(OrcamentoValidation.descricao(req.descricao()));
+        o.setPercentualInstalacao(percentual(req));
+        o.setValidadeDias(validade(req));
+        aplicarTotais(o, itens);
+        Optional<Long> id = repository.inserir(o);
+        if (id.isEmpty()) {
+            // reenvio simultâneo com o mesmo idLocal: vale o primeiro
+            return new ResultadoCriacao(dto(repository.buscarPorIdLocal(idLocal).orElseThrow()), false);
+        }
+        for (OrcamentoItemModel item : itens) {
+            item.setOrcamentoId(id.get());
+            persistirItem(item);
+        }
+        return new ResultadoCriacao(dto(repository.buscarPorId(id.get()).orElseThrow()), true);
+    }
+
+    @Override
+    public OrcamentoDTO buscarPorId(Long id) {
+        return dto(repository.buscarPorId(id).orElseThrow(OrcamentoService::naoEncontrado));
+    }
+
+    @Override
+    @Transactional
+    public OrcamentoDTO salvar(Long id, OrcamentoRequest req) {
+        OrcamentoModel o = repository.buscarPorIdTravando(id).orElseThrow(OrcamentoService::naoEncontrado);
+        exigirValido(validation.validarRequest(req, true));
+        if (o.getStatus() != StatusOrcamento.RASCUNHO || o.getCongeladoEm() != null) {
+            throw new HttpException(HttpStatus.CONFLICT, MSG_SOMENTE_LEITURA);
+        }
+        if (req.versao() != o.getVersao()) {
+            throw new HttpException(HttpStatus.CONFLICT, MSG_CONFLITO, dto(o));
+        }
+        if (!java.util.Objects.equals(req.clienteId(), o.getClienteId())) {
+            exigirClienteAtivo(req.clienteId());
+        }
+        List<OrcamentoRequest.ItemRequest> pedidos = exigirItens(req);
+        List<OrcamentoItemModel> atuais = repository.itensAtivos(id);
+        Map<Long, OrcamentoItemModel> porId = new HashMap<>();
+        atuais.forEach(i -> porId.put(i.getId(), i));
+        List<OrcamentoItemModel> itens = montarItens(pedidos, porId, id);
+
+        o.setClienteId(req.clienteId());
+        o.setDescricao(OrcamentoValidation.descricao(req.descricao()));
+        o.setPercentualInstalacao(req.percentualInstalacao() == null ? o.getPercentualInstalacao() : percentual(req));
+        o.setValidadeDias(req.validadeDias() == null ? o.getValidadeDias() : validade(req));
+        aplicarTotais(o, itens);
+        repository.atualizar(o);
+
+        Set<Long> mantidos = new HashSet<>();
+        for (OrcamentoItemModel item : itens) {
+            if (item.getId() != null) {
+                mantidos.add(item.getId());
+            }
+            persistirItem(item);
+        }
+        for (OrcamentoItemModel antigo : atuais) {
+            if (!mantidos.contains(antigo.getId())) {
+                repository.inativarItem(antigo.getId());
+                esquadrias.descartar(antigo.getId());
+            }
+        }
+        return dto(repository.buscarPorId(id).orElseThrow());
+    }
+
+    /** Grava o item e, conforme o tipo, grava ou descarta a esquadria dele. */
+    private void persistirItem(OrcamentoItemModel item) {
+        if (item.getId() == null) {
+            item.setId(repository.inserirItem(item));
+        } else {
+            repository.atualizarItem(item);
+        }
+        if (item.getEsquadria() != null) {
+            esquadrias.gravar(item.getId(), item.getEsquadria());
+        } else {
+            esquadrias.descartar(item.getId());
+        }
+    }
+
+    @Override
+    @Transactional
+    public void congelar(Long id) {
+        repository.buscarPorIdTravando(id).orElseThrow(OrcamentoService::naoEncontrado);
+        repository.congelar(id);
+    }
+
+    private OrcamentoDTO dto(OrcamentoModel o) {
+        List<OrcamentoItemModel> itens = repository.itensAtivos(o.getId());
+        for (OrcamentoItemModel item : itens) {
+            if (item.getTipo() == TipoItemOrcamento.ESQUADRIA) {
+                esquadrias.carregar(item.getId()).ifPresent(item::setEsquadria);
+            }
+        }
+        return mapper.toDto(o, itens);
+    }
+
+    private void exigirClienteAtivo(Long clienteId) {
+        Optional<ClienteModel> c = clienteId == null ? Optional.empty() : clientes.buscarPorId(clienteId);
+        if (c.isEmpty() || !c.get().isAtivo()) {
+            throw new NegocioException(MSG_CLIENTE);
+        }
+    }
+
+    private static List<OrcamentoRequest.ItemRequest> exigirItens(OrcamentoRequest req) {
+        if (req.itens() == null || req.itens().isEmpty()) {
+            throw new NegocioException(MSG_SEM_ITEM);
+        }
+        return req.itens();
+    }
+
+    private BigDecimal percentual(OrcamentoRequest req) {
+        return req.percentualInstalacao() == null ? propriedades.instalacaoPadraoPercentual()
+                : OrcamentoValidation.lerPercentual(req.percentualInstalacao());
+    }
+
+    private int validade(OrcamentoRequest req) {
+        return req.validadeDias() == null ? propriedades.validadePadraoDias()
+                : OrcamentoValidation.lerValidade(req.validadeDias());
+    }
+
+    /**
+     * Monta os itens com o nome e o preço vigentes do material, recalculando tudo no servidor. Item com {@code id} deve
+     * ser um dos itens ativos do orçamento ({@code existentes}); sem {@code id}, é novo.
+     */
+    private List<OrcamentoItemModel> montarItens(List<OrcamentoRequest.ItemRequest> pedidos,
+            Map<Long, OrcamentoItemModel> existentes, Long orcamentoId) {
+        List<OrcamentoItemModel> itens = new ArrayList<>();
+        Set<Long> usados = new HashSet<>();
+        int posicao = 1;
+        for (OrcamentoRequest.ItemRequest p : pedidos) {
+            MaterialModel material = vidroAtivo(p.materialId());
+            OrcamentoItemModel item = new OrcamentoItemModel();
+            if (p.id() != null) {
+                if (!existentes.containsKey(p.id()) || !usados.add(p.id())) {
+                    throw new NegocioException(MSG_ITEM);
+                }
+                item.setId(p.id());
+            }
+            item.setOrcamentoId(orcamentoId);
+            item.setPosicao(posicao++);
+            boolean esquadria = "ESQUADRIA".equals(p.tipo());
+            item.setTipo(esquadria ? TipoItemOrcamento.ESQUADRIA : TipoItemOrcamento.VIDRO);
+            item.setMaterialId(material.getId());
+            item.setVidroNome(material.getNome());
+            item.setVidroPrecoM2(material.getPreco());
+            item.setLarguraCm(OrcamentoValidation.lerMedida(p.larguraCm()));
+            item.setAlturaCm(OrcamentoValidation.lerMedida(p.alturaCm()));
+            item.setQuantidade(OrcamentoValidation.lerQuantidade(p.quantidade()));
+            if (esquadria) {
+                IEsquadriaService.Calculada c = esquadrias.calcular(p.esquadria(), item.getLarguraCm(),
+                        item.getAlturaCm(), item.getQuantidade(), material.getPreco());
+                item.setEsquadria(c.snapshot());
+                item.setAreaM2(c.resultado().area());
+                item.setValorVidro(c.resultado().valorVidro());
+                item.setValorItem(c.resultado().valorItem());
+            } else {
+                ResultadoVidro r = CalculoVidro.calcular(item.getLarguraCm(), item.getAlturaCm(), item.getQuantidade(),
+                        material.getPreco());
+                item.setAreaM2(r.area());
+                item.setValorVidro(r.valor());
+                item.setValorItem(r.valor());
+            }
+            itens.add(item);
+        }
+        return itens;
+    }
+
+    private MaterialModel vidroAtivo(Long materialId) {
+        Optional<MaterialModel> m = materialId == null ? Optional.empty() : materiais.buscarPorId(materialId);
+        if (m.isEmpty() || !m.get().isAtivo() || m.get().getCategoria() != CategoriaMaterial.VIDRO
+                || m.get().getUnidade() != UnidadeMaterial.M2) {
+            throw new NegocioException(MSG_MATERIAL);
+        }
+        return m.get();
+    }
+
+    private static void aplicarTotais(OrcamentoModel o, List<OrcamentoItemModel> itens) {
+        ResultadoOrcamento t = CalculoOrcamento.calcular(
+                itens.stream().map(i -> new ItemCalculado(i.getAreaM2(), i.getValorItem())).toList(),
+                o.getPercentualInstalacao());
+        o.setAreaTotalM2(t.areaTotal());
+        o.setValorItens(t.valorItens());
+        o.setValorInstalacao(t.valorInstalacao());
+        o.setValorTotal(t.valorTotal());
+    }
+
+    private static HttpException naoEncontrado() {
+        return new HttpException(HttpStatus.NOT_FOUND, MSG_NAO_ENCONTRADO);
+    }
+
+    private static void exigirValido(List<ErroCampo> erros) {
+        if (!erros.isEmpty()) {
+            throw new CamposInvalidosException(erros.get(0).mensagem(), erros);
+        }
+    }
+}

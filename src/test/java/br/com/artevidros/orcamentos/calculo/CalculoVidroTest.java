@@ -28,9 +28,9 @@ class CalculoVidroTest {
     }
 
     @Test
-    void arquivoTemOsNoveCasosDoContrato() throws Exception {
+    void arquivoTemOsCasosDoContrato() throws Exception {
         List<String> nomes = vetores().stream().map(v -> v.get("caso").asString()).toList();
-        assertThat(nomes).containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9");
+        assertThat(nomes).containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12");
     }
 
     @Test

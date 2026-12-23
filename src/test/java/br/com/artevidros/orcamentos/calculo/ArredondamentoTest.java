@@ -32,6 +32,15 @@ class ArredondamentoTest {
     }
 
     @Test
+    void casosDaHu11() {
+        assertThat(Arredondamento.area4(d("0.024025"))).isEqualTo(d("0.0240"));
+        assertThat(Arredondamento.area4(d("1.811187"))).isEqualTo(d("1.8112"));
+        assertThat(Arredondamento.dinheiro2(d("1.545"))).isEqualTo(d("1.55"));
+        assertThat(Arredondamento.dinheiro2(d("43.469"))).isEqualTo(d("43.47"));
+        assertThat(Arredondamento.dinheiro2(d("434.688"))).isEqualTo(d("434.69"));
+    }
+
+    @Test
     void meia1ArredondaMeioParaCima() {
         assertThat(Arredondamento.meia1(d("53.25"))).isEqualTo(d("53.3"));
         assertThat(Arredondamento.meia1(d("36.3333"))).isEqualTo(d("36.3"));

@@ -1,0 +1,22 @@
+CREATE TABLE orcamento_itens_esquadria (
+    id                   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    data_hora_criacao    TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    ativo                BOOLEAN       NOT NULL DEFAULT true,
+    item_id              BIGINT        NOT NULL REFERENCES orcamento_itens (id),
+    tipologia_id         BIGINT        NOT NULL REFERENCES tipologias (id),
+    tipologia_nome       VARCHAR(120)  NOT NULL,
+    linha_id             BIGINT        NOT NULL REFERENCES linhas_aluminio (id),
+    linha_nome           VARCHAR(120)  NOT NULL,
+    cor_id               BIGINT        NOT NULL REFERENCES cores_aluminio (id),
+    cor_nome             VARCHAR(60)   NOT NULL,
+    num_folhas           SMALLINT      NOT NULL,
+    marco_meia_esquadria BOOLEAN       NOT NULL,
+    preco_metro          NUMERIC(12,2) NOT NULL,
+    trespasse_cm         NUMERIC(5,1)  NOT NULL,
+    desconto_altura_cm   NUMERIC(5,1)  NOT NULL,
+    perfil_total_m       NUMERIC(12,3) NOT NULL,
+    valor_perfil         NUMERIC(14,2) NOT NULL,
+    CONSTRAINT uk_item_esquadria_item UNIQUE (item_id),
+    CONSTRAINT ck_item_esquadria_folhas CHECK (num_folhas BETWEEN 1 AND 8),
+    CONSTRAINT ck_item_esquadria_params CHECK (trespasse_cm >= 0 AND desconto_altura_cm >= 0 AND preco_metro >= 0)
+);

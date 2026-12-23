@@ -1,0 +1,172 @@
+package br.com.artevidros.business.orcamentos;
+
+import br.com.artevidros.business.clientes.HistoricoItemDTO;
+import br.com.artevidros.business.clientes.TipoHistorico;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
+
+    private static final String SELECT = "SELECT o.*, c.nome AS cliente_nome FROM orcamentos o"
+            + " JOIN clientes c ON c.id = o.cliente_id";
+
+    private static final RowMapper<OrcamentoModel> MAPPER = (rs, n) -> {
+        OrcamentoModel o = new OrcamentoModel();
+        o.setId(rs.getLong("id"));
+        o.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
+        o.setAtivo(rs.getBoolean("ativo"));
+        o.setIdLocal(rs.getObject("id_local", UUID.class));
+        o.setNumero(rs.getInt("numero"));
+        o.setClienteId(rs.getLong("cliente_id"));
+        o.setClienteNome(rs.getString("cliente_nome"));
+        o.setDescricao(rs.getString("descricao"));
+        o.setStatus(StatusOrcamento.valueOf(rs.getString("status")));
+        o.setPercentualInstalacao(rs.getObject("percentual_instalacao", BigDecimal.class));
+        o.setValidadeDias(rs.getInt("validade_dias"));
+        o.setAreaTotalM2(rs.getObject("area_total_m2", BigDecimal.class));
+        o.setValorItens(rs.getObject("valor_itens", BigDecimal.class));
+        o.setValorInstalacao(rs.getObject("valor_instalacao", BigDecimal.class));
+        o.setValorTotal(rs.getObject("valor_total", BigDecimal.class));
+        o.setVersao(rs.getInt("versao"));
+        o.setAtualizadoEm(rs.getObject("atualizado_em", OffsetDateTime.class));
+        o.setCongeladoEm(rs.getObject("congelado_em", OffsetDateTime.class));
+        o.setEnviadoEm(rs.getObject("enviado_em", OffsetDateTime.class));
+        o.setValidoAte(rs.getObject("valido_ate", java.time.LocalDate.class));
+        o.setDecididoEm(rs.getObject("decidido_em", OffsetDateTime.class));
+        o.setDecididoPor(rs.getObject("decidido_por", Long.class));
+        return o;
+    };
+
+    private static final RowMapper<OrcamentoItemModel> ITEM_MAPPER = (rs, n) -> {
+        OrcamentoItemModel i = new OrcamentoItemModel();
+        i.setId(rs.getLong("id"));
+        i.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
+        i.setAtivo(rs.getBoolean("ativo"));
+        i.setOrcamentoId(rs.getLong("orcamento_id"));
+        i.setPosicao(rs.getInt("posicao"));
+        i.setTipo(TipoItemOrcamento.valueOf(rs.getString("tipo")));
+        i.setMaterialId(rs.getLong("material_id"));
+        i.setVidroNome(rs.getString("vidro_nome"));
+        i.setVidroPrecoM2(rs.getObject("vidro_preco_m2", BigDecimal.class));
+        i.setLarguraCm(rs.getObject("largura_cm", BigDecimal.class));
+        i.setAlturaCm(rs.getObject("altura_cm", BigDecimal.class));
+        i.setQuantidade(rs.getInt("quantidade"));
+        i.setAreaM2(rs.getObject("area_m2", BigDecimal.class));
+        i.setValorVidro(rs.getObject("valor_vidro", BigDecimal.class));
+        i.setValorItem(rs.getObject("valor_item", BigDecimal.class));
+        return i;
+    };
+
+    private final JdbcTemplate jdbc;
+
+    public OrcamentoRepositoryImpl(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public Optional<OrcamentoModel> buscarPorId(long id) {
+        return jdbc.query(SELECT + " WHERE o.id = ?", MAPPER, id).stream().findFirst();
+    }
+
+    @Override
+    public Optional<OrcamentoModel> buscarPorIdTravando(long id) {
+        return jdbc.query(SELECT + " WHERE o.id = ? FOR UPDATE OF o", MAPPER, id).stream().findFirst();
+    }
+
+    @Override
+    public Optional<OrcamentoModel> buscarPorIdLocal(UUID idLocal) {
+        return jdbc.query(SELECT + " WHERE o.id_local = ?", MAPPER, idLocal).stream().findFirst();
+    }
+
+    @Override
+    public List<OrcamentoItemModel> itensAtivos(long orcamentoId) {
+        return jdbc.query("SELECT * FROM orcamento_itens WHERE orcamento_id = ? AND ativo = true ORDER BY posicao, id",
+                ITEM_MAPPER, orcamentoId);
+    }
+
+    @Override
+    public Optional<Long> inserir(OrcamentoModel o) {
+        return jdbc.query("INSERT INTO orcamentos (id_local, cliente_id, descricao, status, percentual_instalacao,"
+                + " validade_dias, area_total_m2, valor_itens, valor_instalacao, valor_total)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id_local) DO NOTHING RETURNING id",
+                (rs, n) -> rs.getLong("id"), o.getIdLocal(), o.getClienteId(), o.getDescricao(), o.getStatus().name(),
+                o.getPercentualInstalacao(), o.getValidadeDias(), o.getAreaTotalM2(), o.getValorItens(),
+                o.getValorInstalacao(), o.getValorTotal()).stream().findFirst();
+    }
+
+    @Override
+    public void atualizar(OrcamentoModel o) {
+        jdbc.update("UPDATE orcamentos SET cliente_id = ?, descricao = ?, percentual_instalacao = ?, validade_dias = ?,"
+                + " area_total_m2 = ?, valor_itens = ?, valor_instalacao = ?, valor_total = ?, versao = versao + 1,"
+                + " atualizado_em = now() WHERE id = ?", o.getClienteId(), o.getDescricao(), o.getPercentualInstalacao(),
+                o.getValidadeDias(), o.getAreaTotalM2(), o.getValorItens(), o.getValorInstalacao(), o.getValorTotal(),
+                o.getId());
+    }
+
+    @Override
+    public long inserirItem(OrcamentoItemModel i) {
+        return jdbc.queryForObject("INSERT INTO orcamento_itens (orcamento_id, posicao, tipo, material_id, vidro_nome,"
+                + " vidro_preco_m2, largura_cm, altura_cm, quantidade, area_m2, valor_vidro, valor_item)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class, i.getOrcamentoId(),
+                i.getPosicao(), i.getTipo().name(), i.getMaterialId(), i.getVidroNome(), i.getVidroPrecoM2(),
+                i.getLarguraCm(), i.getAlturaCm(), i.getQuantidade(), i.getAreaM2(), i.getValorVidro(), i.getValorItem());
+    }
+
+    @Override
+    public void atualizarItem(OrcamentoItemModel i) {
+        jdbc.update("UPDATE orcamento_itens SET posicao = ?, tipo = ?, material_id = ?, vidro_nome = ?, vidro_preco_m2 = ?,"
+                + " largura_cm = ?, altura_cm = ?, quantidade = ?, area_m2 = ?, valor_vidro = ?, valor_item = ?"
+                + " WHERE id = ?", i.getPosicao(), i.getTipo().name(), i.getMaterialId(), i.getVidroNome(), i.getVidroPrecoM2(),
+                i.getLarguraCm(), i.getAlturaCm(), i.getQuantidade(), i.getAreaM2(), i.getValorVidro(), i.getValorItem(),
+                i.getId());
+    }
+
+    @Override
+    public void inativarItem(long itemId) {
+        jdbc.update("UPDATE orcamento_itens SET ativo = false WHERE id = ?", itemId);
+    }
+
+    @Override
+    public void marcarEnviado(long id, OffsetDateTime enviadoEm, java.time.LocalDate validoAte) {
+        jdbc.update("UPDATE orcamentos SET status = 'ENVIADO', enviado_em = ?, valido_ate = ? WHERE id = ?", enviadoEm, validoAte, id);
+    }
+
+    @Override
+    public void registrarDecisao(long id, StatusOrcamento status, long usuarioId) {
+        jdbc.update("UPDATE orcamentos SET status = ?, decidido_em = now(), decidido_por = ?, versao = versao + 1,"
+                + " atualizado_em = now() WHERE id = ? AND status = 'ENVIADO'", status.name(), usuarioId, id);
+    }
+
+    @Override
+    public void congelar(long id) {
+        jdbc.update("UPDATE orcamentos SET congelado_em = now() WHERE id = ? AND congelado_em IS NULL", id);
+    }
+
+    @Override
+    public boolean existePorCliente(long clienteId) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM orcamentos WHERE cliente_id = ?)", Boolean.class, clienteId));
+    }
+
+    @Override
+    public boolean existePorMaterial(long materialId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM orcamento_itens WHERE material_id = ?)", Boolean.class, materialId));
+    }
+
+    @Override
+    public List<HistoricoItemDTO> historicoDoCliente(long clienteId) {
+        return jdbc.query("SELECT id, descricao, status, valor_total, atualizado_em FROM orcamentos WHERE cliente_id = ?"
+                + " ORDER BY atualizado_em DESC, id DESC", (rs, n) -> new HistoricoItemDTO(TipoHistorico.ORCAMENTO,
+                rs.getLong("id"), rs.getString("descricao"), StatusOrcamento.valueOf(rs.getString("status")).rotulo(),
+                rs.getObject("valor_total", BigDecimal.class), rs.getObject("atualizado_em", OffsetDateTime.class)),
+                clienteId);
+    }
+}
