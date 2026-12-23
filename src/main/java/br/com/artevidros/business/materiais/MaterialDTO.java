@@ -15,4 +15,6 @@ public class MaterialDTO extends BaseDTO {
     private String preco;
     private OffsetDateTime precoAtualizadoEm;
     private boolean emUso;
+    private Integer espessuraMm;
+    private boolean temperado;
 }

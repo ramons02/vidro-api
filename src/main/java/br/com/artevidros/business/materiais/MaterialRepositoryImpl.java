@@ -24,6 +24,8 @@ public class MaterialRepositoryImpl extends AbstractRepository<MaterialModel> im
         m.setPreco(rs.getObject("preco", BigDecimal.class));
         m.setPrecoAtualizadoEm(rs.getObject("preco_atualizado_em", OffsetDateTime.class));
         m.setAtualizadoEm(rs.getObject("atualizado_em", OffsetDateTime.class));
+        m.setEspessuraMm(rs.getObject("espessura_mm", Integer.class));
+        m.setTemperado(rs.getBoolean("temperado"));
         return m;
     };
 
@@ -70,10 +72,10 @@ public class MaterialRepositoryImpl extends AbstractRepository<MaterialModel> im
     @Override
     public MaterialModel salvar(MaterialModel m) {
         Long id = jdbc.queryForObject(
-                "INSERT INTO materiais (nome, nome_busca, categoria, unidade, preco, ativo)"
-                        + " VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+                "INSERT INTO materiais (nome, nome_busca, categoria, unidade, preco, ativo, espessura_mm, temperado)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
                 Long.class, m.getNome(), m.getNomeBusca(), m.getCategoria().name(), m.getUnidade().name(), m.getPreco(),
-                m.isAtivo());
+                m.isAtivo(), m.getEspessuraMm(), m.isTemperado());
         m.setId(id);
         return m;
     }
@@ -81,8 +83,9 @@ public class MaterialRepositoryImpl extends AbstractRepository<MaterialModel> im
     @Override
     public void atualizar(MaterialModel m) {
         jdbc.update("UPDATE materiais SET nome = ?, nome_busca = ?, categoria = ?, unidade = ?, preco = ?,"
-                + " preco_atualizado_em = ?, atualizado_em = now() WHERE id = ?", m.getNome(), m.getNomeBusca(),
-                m.getCategoria().name(), m.getUnidade().name(), m.getPreco(), m.getPrecoAtualizadoEm(), m.getId());
+                + " preco_atualizado_em = ?, espessura_mm = ?, temperado = ?, atualizado_em = now() WHERE id = ?",
+                m.getNome(), m.getNomeBusca(), m.getCategoria().name(), m.getUnidade().name(), m.getPreco(),
+                m.getPrecoAtualizadoEm(), m.getEspessuraMm(), m.isTemperado(), m.getId());
     }
 
     @Override

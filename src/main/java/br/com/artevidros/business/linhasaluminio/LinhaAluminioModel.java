@@ -13,5 +13,8 @@ public class LinhaAluminioModel extends BaseModel {
     private BigDecimal precoMetro;
     private BigDecimal trespasseCm;
     private BigDecimal descontoAlturaCm;
+    /** Folgas de vidro da folha (HU-16); nulas até o administrador informar. */
+    private BigDecimal descontoVidroLarguraCm;
+    private BigDecimal descontoVidroAlturaCm;
     private OffsetDateTime dataHoraAtualizacao;
 }
