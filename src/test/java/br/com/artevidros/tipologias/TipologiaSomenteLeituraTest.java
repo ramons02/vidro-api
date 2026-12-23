@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** HU-08 (T007 e T008): somente leitura e proteção das rotas. FR-008 e FR-010. */
+/** HU-08 (T007 e T008), atualizado pela HU-09 (T010): a biblioteca não é alterável; PUT segue 405. */
 class TipologiaSomenteLeituraTest extends TipologiaTesteBase {
 
     private long idBiblioteca() {
@@ -19,10 +19,10 @@ class TipologiaSomenteLeituraTest extends TipologiaTesteBase {
     }
 
     @Test
-    void put_e_delete_respondem_405_e_a_biblioteca_nao_muda() throws Exception {
+    void put_responde_405_delete_da_biblioteca_responde_422_e_ela_nao_muda() throws Exception {
         long id = idBiblioteca();
         assertThat(status(chamarJson(put("/api/tipologias/" + id), "{\"nome\":\"Outro\"}"))).isEqualTo(405);
-        assertThat(status(chamar(delete("/api/tipologias/" + id)))).isEqualTo(405);
+        assertThat(status(chamar(delete("/api/tipologias/" + id)))).isEqualTo(422);
         assertThat(jdbc.queryForObject("SELECT nome FROM tipologias WHERE id = ?", String.class, id))
                 .isEqualTo("Maxim-ar");
         assertThat(jdbc.queryForObject("SELECT ativo FROM tipologias WHERE id = ?", Boolean.class, id)).isTrue();
