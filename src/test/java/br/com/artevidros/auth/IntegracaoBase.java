@@ -19,7 +19,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "app.auth.cookie-seguro=true"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
-abstract class IntegracaoBase {
+public abstract class IntegracaoBase {
     private static final PostgreSQLContainer BANCO = new PostgreSQLContainer("postgres:17-alpine");
 
     static {
@@ -58,5 +58,14 @@ abstract class IntegracaoBase {
         usuarios.criarAdministrador("Usuário Teste", email, senha);
         jdbc.update("UPDATE usuarios SET senha_provisoria = false, senha_provisoria_expira_em = NULL WHERE email = ?", email);
         return jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", Long.class, email);
+    }
+
+    /** Faz login e devolve o token de acesso (a conta deve existir e a senha estar correta). */
+    protected String tokenDe(String email, String senha) throws Exception {
+        String corpo = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"senha\":\"" + senha + "\"}")).andReturn().getResponse()
+                .getContentAsString();
+        return new tools.jackson.databind.ObjectMapper().readTree(corpo).get("dados").get("tokenAcesso").asString();
     }
 }

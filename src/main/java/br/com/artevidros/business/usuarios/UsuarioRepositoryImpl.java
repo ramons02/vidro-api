@@ -4,6 +4,7 @@ import br.com.artevidros.core.repositories.AbstractRepository;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -74,6 +75,16 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
     public void definirSenha(Long id, String senhaHash, boolean provisoria, OffsetDateTime expiraEm) {
         jdbc.update("UPDATE usuarios SET senha_hash = ?, senha_provisoria = ?, senha_provisoria_expira_em = ?,"
                 + " tentativas_falhas = 0, bloqueado_ate = NULL WHERE id = ?", senhaHash, provisoria, expiraEm, id);
+    }
+
+    @Override
+    public List<UsuarioModel> listarParaGestao(Long logadoId) {
+        return jdbc.query(getSelectSql() + " ORDER BY (id = ?) DESC, data_hora_criacao, id", MAPPER, logadoId);
+    }
+
+    @Override
+    public void definirAtivo(Long id, boolean ativo) {
+        jdbc.update("UPDATE usuarios SET ativo = ? WHERE id = ?", ativo, id);
     }
 
     @Override
