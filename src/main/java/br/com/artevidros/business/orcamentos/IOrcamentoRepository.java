@@ -32,6 +32,9 @@ public interface IOrcamentoRepository {
 
     void inativarItem(long itemId);
 
+    /** Passa o orçamento a Enviado, com a data do envio e a data limite da validade (HU-13). */
+    void marcarEnviado(long id, java.time.OffsetDateTime enviadoEm, java.time.LocalDate validoAte);
+
     /** Grava {@code congelado_em} se ainda estiver vazio. */
     void congelar(long id);
 
