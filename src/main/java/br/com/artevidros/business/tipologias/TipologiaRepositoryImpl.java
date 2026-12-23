@@ -70,12 +70,18 @@ public class TipologiaRepositoryImpl extends AbstractRepository<TipologiaModel> 
         return jdbc.query(SELECT + " WHERE t.id = ?", MAPPER, id).stream().findFirst();
     }
 
-    /** A biblioteca é carregada por migração; o cadastro das próprias entra na HU-09. */
     @Override
     public TipologiaModel salvar(TipologiaModel t) {
-        throw new UnsupportedOperationException("Cadastro de tipologias não faz parte desta entrega");
+        Long id = jdbc.queryForObject("INSERT INTO tipologias (nome, categoria, folhas, modelo, propria,"
+                + " linha_aluminio_id, trespasse_cm, desconto_altura_cm, meia_esquadria, ativo)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class, t.getNome(),
+                t.getCategoria().name(), t.getFolhas(), t.getModelo().name(), t.isPropria(), t.getLinhaAluminioId(),
+                t.getTrespasseCm(), t.getDescontoAlturaCm(), t.getMeiaEsquadria(), t.isAtivo());
+        t.setId(id);
+        return t;
     }
 
+    /** Tipologias não são editadas (corrige-se excluindo e cadastrando de novo). */
     @Override
     public void atualizar(TipologiaModel t) {
         throw new UnsupportedOperationException("Tipologias não são editadas");
