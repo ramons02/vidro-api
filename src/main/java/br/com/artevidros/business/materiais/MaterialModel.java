@@ -1,0 +1,19 @@
+package br.com.artevidros.business.materiais;
+
+import br.com.artevidros.core.domains.BaseModel;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class MaterialModel extends BaseModel {
+    private String nome;
+    private String nomeBusca;
+    private CategoriaMaterial categoria;
+    private UnidadeMaterial unidade;
+    private BigDecimal preco;
+    private OffsetDateTime precoAtualizadoEm;
+    private OffsetDateTime atualizadoEm;
+}
