@@ -10,6 +10,14 @@ public record OrcamentoDTO(Long id, UUID idLocal, int numero, String numeroForma
         String areaTotalM2, String valorItens, String valorInstalacao, String valorTotal, int versao,
         OffsetDateTime atualizadoEm, OffsetDateTime congeladoEm, List<ItemDTO> itens) {
 
+    /** {@code esquadria} é nulo para item de vidro. */
     public record ItemDTO(Long id, int posicao, TipoItemOrcamento tipo, Long materialId, String vidroNome,
-            String vidroPrecoM2, String larguraCm, String alturaCm, int quantidade, String areaM2, String valorItem) {}
+            String vidroPrecoM2, String larguraCm, String alturaCm, int quantidade, String areaM2, String valorVidro,
+            String valorItem, EsquadriaDTO esquadria) {}
+
+    public record EsquadriaDTO(Long tipologiaId, String tipologiaNome, Long linhaId, String linhaNome, Long corId,
+            String corNome, int numFolhas, boolean marcoMeiaEsquadria, String precoMetro, String trespasseCm,
+            String descontoAlturaCm, String perfilTotalM, String valorPerfil, List<CorteDTO> cortes) {}
+
+    public record CorteDTO(int ordem, String peca, String perfil, int quantidade, String medidaCm, int anguloGraus) {}
 }

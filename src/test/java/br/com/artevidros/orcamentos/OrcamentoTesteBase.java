@@ -9,7 +9,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 /** Base dos testes de orçamento: banco limpo, sequência reiniciada, um cliente e um vidro de R$ 380,00 por m². */
-abstract class OrcamentoTesteBase extends AdminIntegracaoBase {
+public abstract class OrcamentoTesteBase extends AdminIntegracaoBase {
     protected long clienteId;
     protected long vidroId;
 

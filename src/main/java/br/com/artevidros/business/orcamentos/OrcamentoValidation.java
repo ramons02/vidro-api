@@ -1,6 +1,7 @@
 package br.com.artevidros.business.orcamentos;
 
 import br.com.artevidros.business.orcamentos.calculo.Arredondamento;
+import br.com.artevidros.business.orcamentos.esquadria.EsquadriaValidation;
 import br.com.artevidros.core.dtos.ErroCampo;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -61,7 +62,8 @@ public class OrcamentoValidation implements IOrcamentoValidation {
             erros.add(new ErroCampo("itens[" + indice + "]", MSG_TIPO));
             return;
         }
-        if (item.tipo() != null && !"VIDRO".equals(item.tipo())) {
+        boolean esquadria = "ESQUADRIA".equals(item.tipo());
+        if (item.tipo() != null && !esquadria && !"VIDRO".equals(item.tipo())) {
             erros.add(new ErroCampo(base + "tipo", MSG_TIPO));
         }
         if (lerMedida(item.larguraCm()) == null) {
@@ -72,6 +74,9 @@ public class OrcamentoValidation implements IOrcamentoValidation {
         }
         if (lerQuantidade(item.quantidade()) == null) {
             erros.add(new ErroCampo(base + "quantidade", MSG_QUANTIDADE));
+        }
+        if (esquadria) {
+            EsquadriaValidation.validar(item, base, erros);
         }
     }
 

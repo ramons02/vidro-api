@@ -11,6 +11,7 @@ import br.com.artevidros.business.orcamentos.calculo.CalculoOrcamento.ItemCalcul
 import br.com.artevidros.business.orcamentos.calculo.CalculoVidro;
 import br.com.artevidros.business.orcamentos.calculo.ResultadoOrcamento;
 import br.com.artevidros.business.orcamentos.calculo.ResultadoVidro;
+import br.com.artevidros.business.orcamentos.esquadria.IEsquadriaService;
 import br.com.artevidros.core.dtos.ErroCampo;
 import br.com.artevidros.core.exceptions.CamposInvalidosException;
 import br.com.artevidros.core.exceptions.HttpException;
@@ -45,15 +46,18 @@ public class OrcamentoService implements IOrcamentoService {
     private final OrcamentoMapper mapper;
     private final IOrcamentoValidation validation;
     private final OrcamentoProperties propriedades;
+    private final IEsquadriaService esquadrias;
 
     public OrcamentoService(IOrcamentoRepository repository, IClienteRepository clientes, IMaterialRepository materiais,
-            OrcamentoMapper mapper, IOrcamentoValidation validation, OrcamentoProperties propriedades) {
+            OrcamentoMapper mapper, IOrcamentoValidation validation, OrcamentoProperties propriedades,
+            IEsquadriaService esquadrias) {
         this.repository = repository;
         this.clientes = clientes;
         this.materiais = materiais;
         this.mapper = mapper;
         this.validation = validation;
         this.propriedades = propriedades;
+        this.esquadrias = esquadrias;
     }
 
     @Override
@@ -84,7 +88,7 @@ public class OrcamentoService implements IOrcamentoService {
         }
         for (OrcamentoItemModel item : itens) {
             item.setOrcamentoId(id.get());
-            repository.inserirItem(item);
+            persistirItem(item);
         }
         return new ResultadoCriacao(dto(repository.buscarPorId(id.get()).orElseThrow()), true);
     }
@@ -123,15 +127,32 @@ public class OrcamentoService implements IOrcamentoService {
 
         Set<Long> mantidos = new HashSet<>();
         for (OrcamentoItemModel item : itens) {
-            if (item.getId() == null) {
-                repository.inserirItem(item);
-            } else {
-                repository.atualizarItem(item);
+            if (item.getId() != null) {
                 mantidos.add(item.getId());
             }
+            persistirItem(item);
         }
-        atuais.stream().map(OrcamentoItemModel::getId).filter(i -> !mantidos.contains(i)).forEach(repository::inativarItem);
+        for (OrcamentoItemModel antigo : atuais) {
+            if (!mantidos.contains(antigo.getId())) {
+                repository.inativarItem(antigo.getId());
+                esquadrias.descartar(antigo.getId());
+            }
+        }
         return dto(repository.buscarPorId(id).orElseThrow());
+    }
+
+    /** Grava o item e, conforme o tipo, grava ou descarta a esquadria dele. */
+    private void persistirItem(OrcamentoItemModel item) {
+        if (item.getId() == null) {
+            item.setId(repository.inserirItem(item));
+        } else {
+            repository.atualizarItem(item);
+        }
+        if (item.getEsquadria() != null) {
+            esquadrias.gravar(item.getId(), item.getEsquadria());
+        } else {
+            esquadrias.descartar(item.getId());
+        }
     }
 
     @Override
@@ -142,7 +163,13 @@ public class OrcamentoService implements IOrcamentoService {
     }
 
     private OrcamentoDTO dto(OrcamentoModel o) {
-        return mapper.toDto(o, repository.itensAtivos(o.getId()));
+        List<OrcamentoItemModel> itens = repository.itensAtivos(o.getId());
+        for (OrcamentoItemModel item : itens) {
+            if (item.getTipo() == TipoItemOrcamento.ESQUADRIA) {
+                esquadrias.carregar(item.getId()).ifPresent(item::setEsquadria);
+            }
+        }
+        return mapper.toDto(o, itens);
     }
 
     private void exigirClienteAtivo(Long clienteId) {
@@ -189,18 +216,28 @@ public class OrcamentoService implements IOrcamentoService {
             }
             item.setOrcamentoId(orcamentoId);
             item.setPosicao(posicao++);
-            item.setTipo(TipoItemOrcamento.VIDRO);
+            boolean esquadria = "ESQUADRIA".equals(p.tipo());
+            item.setTipo(esquadria ? TipoItemOrcamento.ESQUADRIA : TipoItemOrcamento.VIDRO);
             item.setMaterialId(material.getId());
             item.setVidroNome(material.getNome());
             item.setVidroPrecoM2(material.getPreco());
             item.setLarguraCm(OrcamentoValidation.lerMedida(p.larguraCm()));
             item.setAlturaCm(OrcamentoValidation.lerMedida(p.alturaCm()));
             item.setQuantidade(OrcamentoValidation.lerQuantidade(p.quantidade()));
-            ResultadoVidro r = CalculoVidro.calcular(item.getLarguraCm(), item.getAlturaCm(), item.getQuantidade(),
-                    material.getPreco());
-            item.setAreaM2(r.area());
-            item.setValorVidro(r.valor());
-            item.setValorItem(r.valor());
+            if (esquadria) {
+                IEsquadriaService.Calculada c = esquadrias.calcular(p.esquadria(), item.getLarguraCm(),
+                        item.getAlturaCm(), item.getQuantidade(), material.getPreco());
+                item.setEsquadria(c.snapshot());
+                item.setAreaM2(c.resultado().area());
+                item.setValorVidro(c.resultado().valorVidro());
+                item.setValorItem(c.resultado().valorItem());
+            } else {
+                ResultadoVidro r = CalculoVidro.calcular(item.getLarguraCm(), item.getAlturaCm(), item.getQuantidade(),
+                        material.getPreco());
+                item.setAreaM2(r.area());
+                item.setValorVidro(r.valor());
+                item.setValorItem(r.valor());
+            }
             itens.add(item);
         }
         return itens;

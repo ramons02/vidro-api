@@ -20,4 +20,6 @@ public class OrcamentoItemModel extends BaseModel {
     private BigDecimal areaM2;
     private BigDecimal valorVidro;
     private BigDecimal valorItem;
+    /** Só para o tipo ESQUADRIA; nulo no vidro. */
+    private br.com.artevidros.business.orcamentos.esquadria.ItemEsquadriaModel esquadria;
 }
