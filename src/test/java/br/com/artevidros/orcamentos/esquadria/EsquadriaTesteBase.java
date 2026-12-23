@@ -5,7 +5,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
 /** Base dos testes de esquadria: linhas fictícias, a biblioteca de tipologias e as cores iniciais. */
-abstract class EsquadriaTesteBase extends OrcamentoTesteBase {
+public abstract class EsquadriaTesteBase extends OrcamentoTesteBase {
     protected long suprema;
     protected long gold;
     protected long pesada;
@@ -30,6 +30,8 @@ abstract class EsquadriaTesteBase extends OrcamentoTesteBase {
 
     private void limparTudo() {
         jdbc.update("DELETE FROM orcamento_item_cortes");
+        jdbc.update("DELETE FROM propostas_pdf");
+        jdbc.update("DELETE FROM proposta_links");
         jdbc.update("DELETE FROM orcamento_itens_esquadria");
         jdbc.update("DELETE FROM orcamento_itens");
         jdbc.update("DELETE FROM orcamentos");

@@ -52,7 +52,7 @@ class CongelarPrecoTest extends OrcamentoTesteBase {
     @Test
     void foraDeRascunhoOPutERecusado() throws Exception {
         long id = criarPadrao().get("id").asLong();
-        jdbc.update("UPDATE orcamentos SET status = 'ENVIADO', congelado_em = now() WHERE id = ?", id);
+        jdbc.update("UPDATE orcamentos SET status = 'ENVIADO', congelado_em = now(), enviado_em = now(), valido_ate = current_date + 15 WHERE id = ?", id);
         MvcResult r = chamarJson(put("/api/orcamentos/" + id), comVersao(corpoPadrao(), 1));
         assertThat(status(r)).isEqualTo(409);
         assertThat(corpo(r).get("mensagem").asString()).isEqualTo("Orçamento enviado não pode ser alterado.");

@@ -26,4 +26,7 @@ public class OrcamentoModel extends BaseModel {
     private int versao;
     private OffsetDateTime atualizadoEm;
     private OffsetDateTime congeladoEm;
+    /** Preenchidos no envio da proposta (HU-13). */
+    private OffsetDateTime enviadoEm;
+    private java.time.LocalDate validoAte;
 }
