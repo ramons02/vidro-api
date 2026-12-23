@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 /** Base dos testes de proposta: arquivos em pasta temporária e cliente com telefone, e-mail e endereço fictícios. */
-abstract class PropostaTesteBase extends EsquadriaTesteBase {
+public abstract class PropostaTesteBase extends EsquadriaTesteBase {
     protected static final Path DIRETORIO = pastaTemporaria();
     protected static final String BASE_PUBLICA = "https://app.exemplo.com.br";
     protected static final String TELEFONE_E164 = "5531988221010";

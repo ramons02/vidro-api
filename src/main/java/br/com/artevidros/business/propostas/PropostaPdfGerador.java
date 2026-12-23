@@ -39,12 +39,25 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
     private static final float LARGURA_DESCRICAO = 340f;
     private static final float RODAPE = 60f;
     private static final float ALTURA_TOTAIS = 110f;
+    private static final float ALTURA_ASSINATURA = 170f;
 
     private final PDFont normal = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private final PDFont negrito = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
 
     @Override
     public byte[] gerar(PropostaDTO p) throws IOException {
+        return gerar(p, null);
+    }
+
+    @Override
+    public byte[] gerarAssinada(PropostaDTO p, byte[] imagemPng) throws IOException {
+        if (p.assinatura() == null || imagemPng == null || imagemPng.length == 0) {
+            throw new IOException("Assinatura ausente.");
+        }
+        return gerar(p, imagemPng);
+    }
+
+    private byte[] gerar(PropostaDTO p, byte[] imagemPng) throws IOException {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
             PDImageXObject logo = carregarLogo(doc);
             Folha folha = new Folha(doc, logo, p);
@@ -52,6 +65,9 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             folha.dadosDoCliente();
             folha.tabela();
             folha.totais();
+            if (imagemPng != null) {
+                folha.assinatura(imagemPng);
+            }
             folha.fechar();
             rodapes(doc, p);
             doc.save(saida);
@@ -270,6 +286,32 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
                 cs.stroke();
                 y -= 12;
             }
+        }
+
+        /** Bloco de assinatura (HU-14): imagem, momento, nome do cliente e código de verificação. */
+        void assinatura(byte[] png) throws IOException {
+            garantir(ALTURA_ASSINATURA);
+            y -= 26;
+            texto(cs, negrito, 9, CIANO, MARGEM, y, "ASSINATURA");
+            PDImageXObject imagem = PDImageXObject.createFromByteArray(doc, png, "assinatura");
+            float largura = 220f;
+            float altura = Math.min(80f, largura * imagem.getHeight() / imagem.getWidth());
+            largura = altura * imagem.getWidth() / imagem.getHeight();
+            y -= 8 + altura;
+            cs.drawImage(imagem, MARGEM, y, largura, altura);
+            y -= 6;
+            cs.setStrokingColor(LINHA);
+            cs.setLineWidth(0.5f);
+            cs.moveTo(MARGEM, y);
+            cs.lineTo(MARGEM + 260, y);
+            cs.stroke();
+            y -= 14;
+            PropostaDTO.Assinatura a = p.assinatura();
+            texto(cs, negrito, 10, INDIGO, MARGEM, y, "Assinado eletronicamente em " + a.assinadoEmTexto());
+            y -= 14;
+            texto(cs, normal, 10, Color.BLACK, MARGEM, y, a.assinadoPor());
+            y -= 13;
+            texto(cs, normal, 9, CINZA, MARGEM, y, "Código de verificação: " + a.codigoVerificacao());
         }
 
         void totais() throws IOException {

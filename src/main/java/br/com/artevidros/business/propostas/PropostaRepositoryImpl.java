@@ -49,6 +49,12 @@ public class PropostaRepositoryImpl implements IPropostaRepository {
     }
 
     @Override
+    public Optional<PropostaPdfModel> ultimoPdfSemAssinatura(long orcamentoId) {
+        return jdbc.query("SELECT * FROM propostas_pdf WHERE orcamento_id = ? AND ativo AND NOT assinada"
+                + " ORDER BY versao DESC LIMIT 1", PDF, orcamentoId).stream().findFirst();
+    }
+
+    @Override
     public void inserirPdf(PropostaPdfModel pdf) {
         jdbc.update("INSERT INTO propostas_pdf (orcamento_id, versao, caminho, tamanho_bytes, hash_sha256, assinada)"
                 + " VALUES (?, ?, ?, ?, ?, ?)", pdf.getOrcamentoId(), pdf.getVersao(), pdf.getCaminho(),

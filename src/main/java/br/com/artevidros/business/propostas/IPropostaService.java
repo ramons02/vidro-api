@@ -14,6 +14,12 @@ public interface IPropostaService {
     /** Envia (ou reenvia) a proposta: congela, gera o PDF, cria o link e monta a mensagem do WhatsApp. */
     EnvioDTO enviar(Long orcamentoId);
 
+    /** SHA-256 do PDF mais recente sem assinatura, o documento que o cliente assina (HU-14). */
+    String hashDocumento(Long orcamentoId);
+
+    /** Gera, grava e registra a nova versão do PDF com a assinatura já gravada do orçamento (HU-14). */
+    void gerarVersaoAssinada(Long orcamentoId);
+
     /** PDF pelo link público; vazio para token inexistente, expirado ou revogado. */
     java.util.Optional<Arquivo> pdfPublico(String token);
 }

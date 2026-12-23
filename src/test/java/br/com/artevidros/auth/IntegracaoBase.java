@@ -49,6 +49,7 @@ public abstract class IntegracaoBase {
     void limparBanco() {
         emails.limpar();
         jdbc.update("DELETE FROM orcamento_item_cortes");
+        jdbc.execute("TRUNCATE assinaturas_proposta");
         jdbc.update("DELETE FROM propostas_pdf");
         jdbc.update("DELETE FROM proposta_links");
         jdbc.update("DELETE FROM orcamento_itens_esquadria");

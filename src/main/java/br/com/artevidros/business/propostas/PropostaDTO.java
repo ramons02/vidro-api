@@ -7,7 +7,7 @@ import java.util.List;
 /** Folha da proposta: o mesmo conteúdo do PDF. Valores decimais saem como texto com ponto. Sem dados de contato. */
 public record PropostaDTO(String numeroFormatado, StatusOrcamento status, LocalDate emitidaEm, Validade validade,
         Cliente cliente, String descricao, List<Item> itens, String valorItens, Instalacao instalacao,
-        String valorTotal, String assinatura) {
+        String valorTotal, Assinatura assinatura) {
 
     public record Validade(int dias, LocalDate validoAte, String texto) {}
 
@@ -16,4 +16,7 @@ public record PropostaDTO(String numeroFormatado, StatusOrcamento status, LocalD
     public record Item(int posicao, String descricao, String detalhe, String valor) {}
 
     public record Instalacao(String percentual, String valor) {}
+
+    /** Resumo da assinatura (HU-14); a imagem não faz parte da folha. */
+    public record Assinatura(String assinadoEmTexto, String assinadoPor, String codigoVerificacao) {}
 }
