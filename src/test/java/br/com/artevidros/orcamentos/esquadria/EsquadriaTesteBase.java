@@ -40,6 +40,7 @@ public abstract class EsquadriaTesteBase extends OrcamentoTesteBase {
         jdbc.update("DELETE FROM proposta_links");
         jdbc.update("DELETE FROM orcamento_itens_esquadria");
         jdbc.update("DELETE FROM orcamento_itens");
+        jdbc.update("DELETE FROM lancamentos_financeiros");
         jdbc.update("DELETE FROM orcamentos");
         jdbc.update("DELETE FROM tipologias WHERE propria");
         jdbc.update("DELETE FROM linhas_aluminio");

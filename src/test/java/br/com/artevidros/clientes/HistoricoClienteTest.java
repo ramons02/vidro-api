@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
 
 /** HU-05 (T011): histórico montado por contrato. FR-006, FR-007, CA-5. */
 class HistoricoClienteTest extends ClienteTesteBase {
-    @MockitoBean
+    @MockitoBean(name = "historicoClienteOrcamentos")
     HistoricoClienteFonte fonte;
 
     @Test
