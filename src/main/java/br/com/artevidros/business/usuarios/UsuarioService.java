@@ -74,6 +74,21 @@ public class UsuarioService extends GenericService<UsuarioModel, UsuarioDTO, IUs
     }
 
     @Override
+    @Transactional
+    public boolean redefinirSenha(Long id, String senhaNova, String confirmacao) {
+        Optional<UsuarioModel> achado = repository.buscarPorId(id).filter(UsuarioModel::isAtivo);
+        if (achado.isEmpty()) {
+            return false;
+        }
+        var erros = SenhaPolitica.validar(senhaNova, confirmacao, false);
+        if (!erros.isEmpty()) {
+            throw new CamposInvalidosException(erros);
+        }
+        repository.definirSenha(id, encoder.encode(senhaNova), false, null);
+        return true;
+    }
+
+    @Override
     public Optional<UsuarioModel> buscarPorEmail(String email) {
         return repository.buscarPorEmail(normalizarEmail(email));
     }

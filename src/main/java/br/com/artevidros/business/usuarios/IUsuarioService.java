@@ -17,4 +17,10 @@ public interface IUsuarioService extends IGenericService<UsuarioDTO> {
      * regra de negócio (422) se a conta não estiver aguardando a troca.
      */
     void trocarSenha(Long id, String senhaNova, String confirmacao);
+
+    /**
+     * Define a nova senha pela recuperação (HU-03): mesmas regras de composição, sem a regra da provisória. Zera
+     * provisória, validade, falhas e bloqueio. Devolve se o usuário existe e está ativo (senão não altera nada).
+     */
+    boolean redefinirSenha(Long id, String senhaNova, String confirmacao);
 }
