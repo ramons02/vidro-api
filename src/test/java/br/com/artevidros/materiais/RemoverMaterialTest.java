@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class RemoverMaterialTest extends MaterialTesteBase {
     private static final String MSG_USO = "Este material está em uso e não pode ser removido. Você pode inativá-lo.";
 
-    @MockitoBean
+    @MockitoBean(name = "vinculoMaterialOrcamentos")
     VinculoMaterialVerificador verificador;
 
     @AfterEach
