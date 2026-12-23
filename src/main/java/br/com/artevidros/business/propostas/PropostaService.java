@@ -8,6 +8,9 @@ import br.com.artevidros.business.orcamentos.OrcamentoDTO;
 import br.com.artevidros.business.orcamentos.OrcamentoModel;
 import br.com.artevidros.business.orcamentos.StatusOrcamento;
 import br.com.artevidros.business.orcamentos.TipoItemOrcamento;
+import br.com.artevidros.business.propostas.assinatura.AssinaturaModel;
+import br.com.artevidros.business.propostas.assinatura.CodigoVerificacao;
+import br.com.artevidros.business.propostas.assinatura.IAssinaturaRepository;
 import br.com.artevidros.core.exceptions.HttpException;
 import br.com.artevidros.core.exceptions.NegocioException;
 import java.io.IOException;
@@ -35,6 +38,7 @@ public class PropostaService implements IPropostaService {
     static final String MSG_TELEFONE_INVALIDO = "Telefone do cliente inválido. Corrija o cadastro.";
     static final String MSG_RECUSADO = "Orçamento recusado não pode ser enviado.";
     static final String MSG_FALHA_PDF = "Não foi possível gerar a proposta. Tente novamente.";
+    static final String MSG_FALHA_ASSINATURA = "Não foi possível registrar a assinatura. Tente novamente.";
     static final String MSG_LINK = "Proposta não encontrada ou expirada.";
 
     private static final Pattern FORMATO_TOKEN = Pattern.compile("[A-Za-z0-9_-]{43}");
@@ -47,17 +51,19 @@ public class PropostaService implements IPropostaService {
     private final IPropostaRepository repository;
     private final IPropostaPdfGerador gerador;
     private final ArmazenamentoArquivos arquivos;
+    private final IAssinaturaRepository assinaturas;
     private final String urlPublica;
 
     public PropostaService(IOrcamentoRepository orcamentos, IOrcamentoService orcamentoService, IClienteRepository clientes,
             IPropostaRepository repository, IPropostaPdfGerador gerador, ArmazenamentoArquivos arquivos,
-            @Value("${arte-vidros.url-publica}") String urlPublica) {
+            IAssinaturaRepository assinaturas, @Value("${arte-vidros.url-publica}") String urlPublica) {
         this.orcamentos = orcamentos;
         this.orcamentoService = orcamentoService;
         this.clientes = clientes;
         this.repository = repository;
         this.gerador = gerador;
         this.arquivos = arquivos;
+        this.assinaturas = assinaturas;
         this.urlPublica = urlPublica.endsWith("/") ? urlPublica.substring(0, urlPublica.length() - 1) : urlPublica;
     }
 
@@ -101,6 +107,39 @@ public class PropostaService implements IPropostaService {
                 o.validoAte(), endereco);
         return new EnvioDTO(o.status(), o.enviadoEm(), o.validoAte(), endereco, mensagem,
                 MensagemWhatsapp.url(telefone, mensagem));
+    }
+
+    @Override
+    public String hashDocumento(Long orcamentoId) {
+        return repository.ultimoPdfSemAssinatura(orcamentoId).map(PropostaPdfModel::getHashSha256)
+                .orElseThrow(() -> new HttpException(HttpStatus.INTERNAL_SERVER_ERROR, MSG_FALHA_ASSINATURA));
+    }
+
+    @Override
+    @Transactional
+    public void gerarVersaoAssinada(Long orcamentoId) {
+        OrcamentoDTO o = orcamentoService.buscarPorId(orcamentoId);
+        AssinaturaModel assinatura = assinaturas.doOrcamento(orcamentoId)
+                .orElseThrow(() -> new HttpException(HttpStatus.INTERNAL_SERVER_ERROR, MSG_FALHA_ASSINATURA));
+        int versao = repository.ultimoPdf(orcamentoId).map(l -> l.getVersao() + 1).orElse(1);
+        String caminho = caminho(o, versao);
+        try {
+            byte[] pdf = gerador.gerarAssinada(montar(o), assinatura.getImagemPng());
+            if (pdf == null || pdf.length == 0 || pdf.length > LIMITE_PDF_BYTES) {
+                throw new IOException("PDF fora do limite de tamanho.");
+            }
+            arquivos.gravar(caminho, pdf);
+            PropostaPdfModel linha = new PropostaPdfModel();
+            linha.setOrcamentoId(orcamentoId);
+            linha.setVersao(versao);
+            linha.setCaminho(caminho);
+            linha.setTamanhoBytes(pdf.length);
+            linha.setHashSha256(ArmazenamentoArquivos.sha256(pdf));
+            linha.setAssinada(true);
+            repository.inserirPdf(linha);
+        } catch (IOException | RuntimeException e) {
+            throw new HttpException(HttpStatus.INTERNAL_SERVER_ERROR, MSG_FALHA_ASSINATURA);
+        }
     }
 
     @Override
@@ -195,7 +234,7 @@ public class PropostaService implements IPropostaService {
         } catch (IOException | RuntimeException e) {
             throw new HttpException(HttpStatus.INTERNAL_SERVER_ERROR, MSG_FALHA_PDF);
         }
-        byte[] pdf = gerarOuFalhar(montar(o));
+        byte[] pdf = linha != null && linha.isAssinada() ? regenerarAssinado(o) : gerarOuFalhar(montar(o));
         try {
             arquivos.gravar(caminho, pdf);
         } catch (IOException | RuntimeException e) {
@@ -213,6 +252,15 @@ public class PropostaService implements IPropostaService {
             repository.atualizarPdf(linha.getId(), pdf.length, ArmazenamentoArquivos.sha256(pdf));
         }
         return pdf;
+    }
+
+    private byte[] regenerarAssinado(OrcamentoDTO o) {
+        try {
+            AssinaturaModel a = assinaturas.doOrcamento(o.id()).orElseThrow();
+            return gerador.gerarAssinada(montar(o), a.getImagemPng());
+        } catch (IOException | RuntimeException e) {
+            throw new HttpException(HttpStatus.INTERNAL_SERVER_ERROR, MSG_FALHA_PDF);
+        }
     }
 
     private byte[] gerarOuFalhar(PropostaDTO folha) {
@@ -239,7 +287,14 @@ public class PropostaService implements IPropostaService {
         return new PropostaDTO(o.numeroFormatado(), o.status(), emitida,
                 new PropostaDTO.Validade(o.validadeDias(), o.validoAte(), validadeTexto),
                 new PropostaDTO.Cliente(o.clienteNome()), o.descricao(), itens, o.valorItens(),
-                new PropostaDTO.Instalacao(o.percentualInstalacao(), o.valorInstalacao()), o.valorTotal(), null);
+                new PropostaDTO.Instalacao(o.percentualInstalacao(), o.valorInstalacao()), o.valorTotal(), resumoAssinatura(o.id()));
+    }
+
+    private PropostaDTO.Assinatura resumoAssinatura(Long orcamentoId) {
+        return assinaturas.doOrcamento(orcamentoId)
+                .map(a -> new PropostaDTO.Assinatura(FormatoProposta.dataHora(a.getAssinadoEm()), a.getAssinadoPor(),
+                        CodigoVerificacao.formatar(a.getCodigoVerificacao())))
+                .orElse(null);
     }
 
     private static PropostaDTO.Item item(OrcamentoDTO.ItemDTO i) {

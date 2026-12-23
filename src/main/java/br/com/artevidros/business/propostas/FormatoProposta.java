@@ -11,6 +11,7 @@ import java.util.Locale;
 /** Formatos de texto da proposta: moeda, data e medidas no padrão brasileiro. */
 public final class FormatoProposta {
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private FormatoProposta() {}
 
@@ -27,6 +28,11 @@ public final class FormatoProposta {
 
     public static String data(LocalDate data) {
         return data.format(DATA);
+    }
+
+    /** {@code dd/MM/yyyy HH:mm} no fuso de São Paulo. */
+    public static String dataHora(java.time.OffsetDateTime momento) {
+        return momento.atZoneSameInstant(ValidadeProposta.FUSO).format(DATA_HORA);
     }
 
     /** Uma casa decimal e vírgula: {@code 120.0} vira {@code 120,0}. */
