@@ -21,7 +21,7 @@ class EstadosAssinaturaTest extends AssinaturaTesteBase {
     @Test
     void recusadoRecebe409() throws Exception {
         long id = orcamentoEnviado();
-        jdbc.update("UPDATE orcamentos SET status = 'RECUSADO' WHERE id = ?", id);
+        jdbc.update("UPDATE orcamentos SET status = 'RECUSADO', decidido_em = now(), decidido_por = (SELECT min(id) FROM usuarios) WHERE id = ?", id);
         MvcResult r = assinarBruto(id);
         assertThat(status(r)).isEqualTo(409);
         assertThat(corpo(r).get("mensagem").asString()).isEqualTo(MSG_ENVIE);
@@ -33,7 +33,7 @@ class EstadosAssinaturaTest extends AssinaturaTesteBase {
         long enviado = orcamentoEnviado();
         assertThat(status(assinarBruto(enviado))).isEqualTo(201);
         long aprovado = orcamentoEnviado();
-        jdbc.update("UPDATE orcamentos SET status = 'APROVADO' WHERE id = ?", aprovado);
+        jdbc.update("UPDATE orcamentos SET status = 'APROVADO', decidido_em = now(), decidido_por = (SELECT min(id) FROM usuarios) WHERE id = ?", aprovado);
         assertThat(status(assinarBruto(aprovado))).isEqualTo(201);
         assertThat(jdbc.queryForObject("SELECT status FROM orcamentos WHERE id = ?", String.class, aprovado)).isEqualTo("APROVADO");
     }

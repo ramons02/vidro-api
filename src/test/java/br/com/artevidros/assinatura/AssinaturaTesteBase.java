@@ -9,7 +9,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 /** Base dos testes de assinatura: orçamento enviado e chamadas à rota. */
-abstract class AssinaturaTesteBase extends PropostaTesteBase {
+public abstract class AssinaturaTesteBase extends PropostaTesteBase {
     protected static final String IP = "203.0.113.7";
     protected static final String APARELHO = "AparelhoFicticio/1.0";
 

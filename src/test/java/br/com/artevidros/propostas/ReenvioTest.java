@@ -35,7 +35,7 @@ class ReenvioTest extends PropostaTesteBase {
     void aprovadoTambemPodeSerReenviadoSemMudarOStatus() throws Exception {
         long id = orcamentoMisto();
         JsonNode a = enviar(id);
-        jdbc.update("UPDATE orcamentos SET status = 'APROVADO' WHERE id = ?", id);
+        jdbc.update("UPDATE orcamentos SET status = 'APROVADO', decidido_em = now(), decidido_por = (SELECT min(id) FROM usuarios) WHERE id = ?", id);
         JsonNode b = enviar(id);
         assertThat(b.get("status").asString()).isEqualTo("APROVADO");
         assertThat(b.get("linkPublico").asString()).isEqualTo(a.get("linkPublico").asString());
