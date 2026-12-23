@@ -25,6 +25,7 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
         u.setPerfil(PerfilUsuario.valueOf(rs.getString("perfil")));
         u.setTentativasFalhas(rs.getInt("tentativas_falhas"));
         u.setBloqueadoAte(rs.getObject("bloqueado_ate", OffsetDateTime.class));
+        u.setSenhaProvisoriaExpiraEm(rs.getObject("senha_provisoria_expira_em", OffsetDateTime.class));
         return u;
     };
 
@@ -47,15 +48,16 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
         GeneratedKeyHolder chave = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO usuarios (nome, email, senha_hash, senha_provisoria, perfil, ativo)"
-                            + " VALUES (?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO usuarios (nome, email, senha_hash, senha_provisoria, senha_provisoria_expira_em, perfil, ativo)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, u.getNome());
             ps.setString(2, u.getEmail());
             ps.setString(3, u.getSenhaHash());
             ps.setBoolean(4, u.isSenhaProvisoria());
-            ps.setString(5, u.getPerfil().name());
-            ps.setBoolean(6, u.isAtivo());
+            ps.setObject(5, u.getSenhaProvisoriaExpiraEm());
+            ps.setString(6, u.getPerfil().name());
+            ps.setBoolean(7, u.isAtivo());
             return ps;
         }, chave);
         u.setId(((Number) chave.getKeys().get("id")).longValue());
@@ -66,6 +68,12 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
     public void atualizar(UsuarioModel u) {
         jdbc.update("UPDATE usuarios SET nome = ?, email = ?, senha_hash = ?, senha_provisoria = ?, ativo = ? WHERE id = ?",
                 u.getNome(), u.getEmail(), u.getSenhaHash(), u.isSenhaProvisoria(), u.isAtivo(), u.getId());
+    }
+
+    @Override
+    public void definirSenha(Long id, String senhaHash, boolean provisoria, OffsetDateTime expiraEm) {
+        jdbc.update("UPDATE usuarios SET senha_hash = ?, senha_provisoria = ?, senha_provisoria_expira_em = ?,"
+                + " tentativas_falhas = 0, bloqueado_ate = NULL WHERE id = ?", senhaHash, provisoria, expiraEm, id);
     }
 
     @Override

@@ -15,4 +15,7 @@ public interface IUsuarioRepository extends IGenericRepository<UsuarioModel> {
     void bloquearAte(Long id, OffsetDateTime ate);
 
     void zerarFalhas(Long id);
+
+    /** Grava o novo hash e a situação provisória (com validade), e limpa falhas e bloqueio. */
+    void definirSenha(Long id, String senhaHash, boolean provisoria, OffsetDateTime expiraEm);
 }

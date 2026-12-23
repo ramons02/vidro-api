@@ -51,7 +51,7 @@ abstract class IntegracaoBase {
     /** Cria um usuário ativo com senha definitiva. */
     protected long criarUsuario(String email, String senha) {
         usuarios.criarAdministrador("Usuário Teste", email, senha);
-        jdbc.update("UPDATE usuarios SET senha_provisoria = false WHERE email = ?", email);
+        jdbc.update("UPDATE usuarios SET senha_provisoria = false, senha_provisoria_expira_em = NULL WHERE email = ?", email);
         return jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", Long.class, email);
     }
 }
