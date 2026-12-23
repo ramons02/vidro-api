@@ -29,4 +29,7 @@ public class OrcamentoModel extends BaseModel {
     /** Preenchidos no envio da proposta (HU-13). */
     private OffsetDateTime enviadoEm;
     private java.time.LocalDate validoAte;
+    /** Preenchidos quando o Administrador aprova ou recusa (HU-15). */
+    private OffsetDateTime decididoEm;
+    private Long decididoPor;
 }

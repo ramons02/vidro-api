@@ -65,7 +65,7 @@ class PreCondicoesEnvioTest extends PropostaTesteBase {
     @Test
     void orcamentoRecusadoNaoEEnviado() throws Exception {
         long id = orcamentoMisto();
-        jdbc.update("UPDATE orcamentos SET status = 'RECUSADO', congelado_em = now(), enviado_em = now(), valido_ate = current_date WHERE id = ?", id);
+        jdbc.update("UPDATE orcamentos SET status = 'RECUSADO', congelado_em = now(), enviado_em = now(), valido_ate = current_date, decidido_em = now(), decidido_por = (SELECT min(id) FROM usuarios) WHERE id = ?", id);
         esperaRecusa(id, 409, "Orçamento recusado não pode ser enviado.");
     }
 

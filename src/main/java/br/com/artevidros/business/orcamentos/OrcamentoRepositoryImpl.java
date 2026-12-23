@@ -39,6 +39,8 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
         o.setCongeladoEm(rs.getObject("congelado_em", OffsetDateTime.class));
         o.setEnviadoEm(rs.getObject("enviado_em", OffsetDateTime.class));
         o.setValidoAte(rs.getObject("valido_ate", java.time.LocalDate.class));
+        o.setDecididoEm(rs.getObject("decidido_em", OffsetDateTime.class));
+        o.setDecididoPor(rs.getObject("decidido_por", Long.class));
         return o;
     };
 
@@ -134,6 +136,12 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
     @Override
     public void marcarEnviado(long id, OffsetDateTime enviadoEm, java.time.LocalDate validoAte) {
         jdbc.update("UPDATE orcamentos SET status = 'ENVIADO', enviado_em = ?, valido_ate = ? WHERE id = ?", enviadoEm, validoAte, id);
+    }
+
+    @Override
+    public void registrarDecisao(long id, StatusOrcamento status, long usuarioId) {
+        jdbc.update("UPDATE orcamentos SET status = ?, decidido_em = now(), decidido_por = ?, versao = versao + 1,"
+                + " atualizado_em = now() WHERE id = ? AND status = 'ENVIADO'", status.name(), usuarioId, id);
     }
 
     @Override

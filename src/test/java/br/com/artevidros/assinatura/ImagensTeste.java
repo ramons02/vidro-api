@@ -8,11 +8,11 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 
 /** Imagens PNG fictícias para os testes de assinatura. */
-final class ImagensTeste {
+public final class ImagensTeste {
     private ImagensTeste() {}
 
     /** Traço índigo sobre fundo transparente, com muitos pixels visíveis. */
-    static byte[] traco(int largura, int altura) {
+    public static byte[] traco(int largura, int altura) {
         BufferedImage img = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setColor(new Color(0x10, 0x00, 0x72));
@@ -23,17 +23,17 @@ final class ImagensTeste {
         return png(img);
     }
 
-    static byte[] traco() {
+    public static byte[] traco() {
         return traco(600, 220);
     }
 
     /** Imagem inteira transparente. */
-    static byte[] transparente(int largura, int altura) {
+    public static byte[] transparente(int largura, int altura) {
         return png(new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB));
     }
 
     /** Imagem transparente com exatamente {@code pixels} pixels opacos. */
-    static byte[] comPixels(int pixels) {
+    public static byte[] comPixels(int pixels) {
         BufferedImage img = new BufferedImage(100, 100, BufferedImage.TYPE_INT_ARGB);
         for (int i = 0; i < pixels; i++) {
             img.setRGB(i % 100, i / 100, 0xFF100072);
@@ -42,7 +42,7 @@ final class ImagensTeste {
     }
 
     /** Imagem ruidosa e pesada, para passar de 200 KB. */
-    static byte[] pesada() {
+    public static byte[] pesada() {
         BufferedImage img = new BufferedImage(1000, 400, BufferedImage.TYPE_INT_ARGB);
         java.util.Random r = new java.util.Random(7);
         for (int x = 0; x < 1000; x++) {
@@ -53,7 +53,7 @@ final class ImagensTeste {
         return png(img);
     }
 
-    static byte[] png(BufferedImage img) {
+    public static byte[] png(BufferedImage img) {
         try (ByteArrayOutputStream s = new ByteArrayOutputStream()) {
             ImageIO.write(img, "png", s);
             return s.toByteArray();
@@ -62,7 +62,7 @@ final class ImagensTeste {
         }
     }
 
-    static byte[] jpeg() {
+    public static byte[] jpeg() {
         BufferedImage img = new BufferedImage(200, 100, BufferedImage.TYPE_INT_RGB);
         try (ByteArrayOutputStream s = new ByteArrayOutputStream()) {
             ImageIO.write(img, "jpg", s);

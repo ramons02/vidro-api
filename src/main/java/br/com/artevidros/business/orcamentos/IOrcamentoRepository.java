@@ -35,6 +35,9 @@ public interface IOrcamentoRepository {
     /** Passa o orçamento a Enviado, com a data do envio e a data limite da validade (HU-13). */
     void marcarEnviado(long id, java.time.OffsetDateTime enviadoEm, java.time.LocalDate validoAte);
 
+    /** Grava a decisão (Aprovado ou Recusado) de um orçamento Enviado, com data, hora e usuário (HU-15). */
+    void registrarDecisao(long id, StatusOrcamento status, long usuarioId);
+
     /** Grava {@code congelado_em} se ainda estiver vazio. */
     void congelar(long id);
 
