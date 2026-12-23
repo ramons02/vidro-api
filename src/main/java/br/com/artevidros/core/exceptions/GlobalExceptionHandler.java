@@ -1,0 +1,59 @@
+package br.com.artevidros.core.exceptions;
+
+import br.com.artevidros.core.controllers.response.ApiResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+/** Único ponto de tratamento de erros da API. */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler({NegocioException.class, BusinessException.class})
+    public ResponseEntity<ApiResponse<Void>> handleNegocio(BaseException e) {
+        return resposta(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+    }
+
+    @ExceptionHandler(EntidadeNaoEncontradaException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNaoEncontrada(EntidadeNaoEncontradaException e) {
+        return resposta(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<ErrorResponse> handleCampo(FieldValidationException e) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse("[" + e.getField() + "] " + e.getMessage(), Severity.WARNING, 400));
+    }
+
+    @ExceptionHandler(RuleValidationException.class)
+    public ResponseEntity<ErrorResponse> handleRegra(RuleValidationException e) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
+                .body(new ErrorResponse(e.getMessage(), Severity.WARNING, 422));
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiResponse<Void>> handleRequisicaoInvalida(Exception e) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida");
+    }
+
+    /** Erros do próprio Spring (rota inexistente, método não permitido) mantêm o seu status. */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiResponse<Void>> handleGenerico(Exception e) {
+        if (e instanceof org.springframework.web.ErrorResponse erro && erro.getStatusCode().is4xxClientError()) {
+            return resposta(erro.getStatusCode(), "Requisição não atendida");
+        }
+        LOG.error("Erro não tratado", e);
+        return resposta(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno. Tente novamente mais tarde.");
+    }
+
+    private ResponseEntity<ApiResponse<Void>> resposta(HttpStatusCode status, String mensagem) {
+        return ResponseEntity.status(status).body(ApiResponse.erro(mensagem));
+    }
+}

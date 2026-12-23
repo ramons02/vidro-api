@@ -2,6 +2,27 @@
 
 API REST da Arte Vidros (sistema interno, empresa única; JWT, PostgreSQL).
 
-Stack: **Java 25 + Spring Boot + PostgreSQL**. Status: **a iniciar** (ver `../vidro-docs/ESBOCO.md`, seções 3 e 4 e a constituição em `../vidro-docs/.specify/memory/constitution.md`).
+Stack: **Java 25 + Spring Boot 4 + PostgreSQL**, acesso a dados com `JdbcTemplate` e migrações Flyway. Especificações e constituição em `../vidro-docs` (`specs/` e `.specify/memory/constitution.md`).
 
-Primeiros recursos: auth, clientes, materiais, orçamentos (+ itens), PDF.
+## Estrutura
+
+```text
+src/main/java/br/com/artevidros/
+├── core/        classes genéricas (BaseModel, GenericService, GenericController, ApiResponse, exceções)
+├── config/      DatabaseConfig e PerfilHerdadoConfig (protege as rotas herdadas do GenericController)
+└── business/    um pacote por módulo, estendendo o core
+src/main/resources/db/migration/   migrações Flyway (V<HU>_<n>__descricao.sql)
+```
+
+Regras: controller sem regra de negócio, service sem SQL, repository sem regra de negócio; todo controller declara `@PreAuthorize` na classe; resposta sempre em DTO dentro de `ApiResponse`.
+
+## Executar
+
+Variáveis (valores padrão entre parênteses): `DB_URL` (`jdbc:postgresql://localhost:5432/artevidros`), `DB_USER`, `DB_PASS`, `SERVER_PORT` (`8080`). Nunca versione senhas.
+
+```text
+./mvnw test
+./mvnw spring-boot:run
+```
+
+Primeiro recurso a implementar: HU-01, Entrar no sistema (`../vidro-docs/specs/001-hu-01-entrar-no-sistema`).

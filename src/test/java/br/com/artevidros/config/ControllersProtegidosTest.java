@@ -1,0 +1,34 @@
+package br.com.artevidros.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.util.ClassUtils;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Falha quando um controller não declara {@code @PreAuthorize} na classe. */
+class ControllersProtegidosTest {
+    /** Nome simples dos controllers públicos de propósito, como o de login. */
+    private static final Set<String> PUBLICOS = Set.of();
+
+    @Test
+    void todoControllerDeclaraOPerfil() {
+        var busca = new ClassPathScanningCandidateComponentProvider(false);
+        busca.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
+
+        List<String> esquecidos = busca.findCandidateComponents("br.com.artevidros").stream()
+                .map(c -> ClassUtils.resolveClassName(c.getBeanClassName(), null))
+                .filter(c -> !AnnotatedElementUtils.hasAnnotation(c, PreAuthorize.class))
+                .map(Class::getSimpleName)
+                .filter(nome -> !PUBLICOS.contains(nome))
+                .toList();
+
+        assertThat(esquecidos).as("controllers sem @PreAuthorize").isEmpty();
+    }
+}
