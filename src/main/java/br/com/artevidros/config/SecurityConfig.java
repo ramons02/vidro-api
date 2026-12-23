@@ -52,7 +52,8 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/renovar").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/renovar", "/api/auth/recuperar-senha",
+                                "/api/auth/redefinir-senha", "/api/auth/redefinir-senha/validar").permitAll()
                         .requestMatchers("/api/auth/sair", "/api/auth/trocar-senha").authenticated()
                         .anyRequest().hasRole("ADMIN"))
                 .exceptionHandling(e -> e

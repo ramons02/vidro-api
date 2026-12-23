@@ -42,8 +42,13 @@ abstract class IntegracaoBase {
     @Autowired
     protected IUsuarioService usuarios;
 
+    @Autowired
+    protected EnviadorEmailFake emails;
+
     @BeforeEach
     void limparBanco() {
+        emails.limpar();
+        jdbc.update("DELETE FROM recuperacoes_senha");
         jdbc.update("DELETE FROM sessoes");
         jdbc.update("DELETE FROM usuarios");
     }

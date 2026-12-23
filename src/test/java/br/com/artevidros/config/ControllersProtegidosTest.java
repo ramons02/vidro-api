@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Falha quando um controller não declara {@code @PreAuthorize} na classe. */
 class ControllersProtegidosTest {
     /** Nome simples dos controllers públicos de propósito, como o de login. */
-    private static final Set<String> PUBLICOS = Set.of("AuthController");
+    private static final Set<String> PUBLICOS = Set.of("AuthController", "RecuperacaoSenhaController");
 
     @Test
     void todoControllerDeclaraOPerfil() {

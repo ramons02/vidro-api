@@ -8,7 +8,11 @@ public class CamposInvalidosException extends BaseException {
     private final transient List<ErroCampo> erros;
 
     public CamposInvalidosException(List<ErroCampo> erros) {
-        super("Corrija os campos indicados.");
+        this("Corrija os campos indicados.", erros);
+    }
+
+    public CamposInvalidosException(String mensagem, List<ErroCampo> erros) {
+        super(mensagem);
         this.erros = List.copyOf(erros);
     }
 

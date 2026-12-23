@@ -28,7 +28,7 @@ public class AuthService {
     static final String MSG_DESATIVADO = "Usuário desativado. Fale com um administrador.";
     static final String MSG_VENCIDA = "Senha provisória vencida. Peça a um administrador para redefinir a senha.";
     static final String MSG_SESSAO = "Sessão expirada. Entre novamente.";
-    private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}");
+    static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}");
 
     /** Resultado de login ou renovação: dados da resposta e o token de renovação para o cookie. */
     public record Resultado(LoginDTO login, String tokenRenovacao, Duration validadeRenovacao) {}
