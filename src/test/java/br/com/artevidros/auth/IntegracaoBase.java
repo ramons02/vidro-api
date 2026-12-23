@@ -48,6 +48,8 @@ public abstract class IntegracaoBase {
     @BeforeEach
     void limparBanco() {
         emails.limpar();
+        jdbc.update("DELETE FROM orcamento_itens");
+        jdbc.update("DELETE FROM orcamentos");
         jdbc.update("DELETE FROM recuperacoes_senha");
         jdbc.update("DELETE FROM sessoes");
         jdbc.update("DELETE FROM usuarios");
