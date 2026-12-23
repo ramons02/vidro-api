@@ -26,6 +26,15 @@ public interface IOrcamentoRepository {
     /** Atualiza os campos editáveis e os totais, soma 1 à versão e renova {@code atualizado_em}. */
     void atualizar(OrcamentoModel o);
 
+    /** Grava o horário da última edição aceita, sem mexer na versão (sincronização, HU-22). */
+    void definirEditadoEm(long id, java.time.OffsetDateTime editadoEm);
+
+    /** Rascunhos ativos alterados depois de {@code desde} (nulo lista todos), do mais antigo ao mais novo. */
+    List<OrcamentoModel> rascunhosDesde(java.time.OffsetDateTime desde);
+
+    /** Ids dos orçamentos que deixaram de ser rascunho (ou foram inativados) depois de {@code desde}. */
+    List<Long> idsForaDeRascunhoDesde(java.time.OffsetDateTime desde);
+
     long inserirItem(OrcamentoItemModel i);
 
     void atualizarItem(OrcamentoItemModel i);

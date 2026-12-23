@@ -162,6 +162,32 @@ public class OrcamentoService implements IOrcamentoService {
         repository.congelar(id);
     }
 
+    @Override
+    @Transactional
+    public Optional<EstadoSincronizacao> travarParaSincronizacao(Long id, UUID idLocal) {
+        Optional<Long> alvo = id != null ? Optional.of(id)
+                : idLocal == null ? Optional.empty() : repository.buscarPorIdLocal(idLocal).map(OrcamentoModel::getId);
+        return alvo.flatMap(repository::buscarPorIdTravando).map(o -> new EstadoSincronizacao(o.getId(), o.getVersao(),
+                o.getStatus(), o.getCongeladoEm() != null, o.getEditadoEm(), o.getIdLocal().toString()));
+    }
+
+    @Override
+    public List<RascunhoSincronizado> rascunhosDesde(java.time.OffsetDateTime desde) {
+        return repository.rascunhosDesde(desde).stream().map(o -> new RascunhoSincronizado(dto(o), o.getEditadoEm()))
+                .toList();
+    }
+
+    @Override
+    public List<Long> idsForaDeRascunhoDesde(java.time.OffsetDateTime desde) {
+        return repository.idsForaDeRascunhoDesde(desde);
+    }
+
+    @Override
+    @Transactional
+    public void registrarEdicao(Long id, java.time.OffsetDateTime editadoEm) {
+        repository.definirEditadoEm(id, editadoEm);
+    }
+
     private OrcamentoDTO dto(OrcamentoModel o) {
         List<OrcamentoItemModel> itens = repository.itensAtivos(o.getId());
         for (OrcamentoItemModel item : itens) {
