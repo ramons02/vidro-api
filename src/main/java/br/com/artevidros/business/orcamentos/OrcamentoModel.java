@@ -25,6 +25,8 @@ public class OrcamentoModel extends BaseModel {
     private BigDecimal valorTotal;
     private int versao;
     private OffsetDateTime atualizadoEm;
+    /** Horário da última edição aceita (HU-22); decide o conflito entre aparelhos. */
+    private OffsetDateTime editadoEm;
     private OffsetDateTime congeladoEm;
     /** Preenchidos no envio da proposta (HU-13). */
     private OffsetDateTime enviadoEm;

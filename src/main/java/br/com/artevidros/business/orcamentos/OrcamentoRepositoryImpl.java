@@ -36,6 +36,7 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
         o.setValorTotal(rs.getObject("valor_total", BigDecimal.class));
         o.setVersao(rs.getInt("versao"));
         o.setAtualizadoEm(rs.getObject("atualizado_em", OffsetDateTime.class));
+        o.setEditadoEm(rs.getObject("editado_em", OffsetDateTime.class));
         o.setCongeladoEm(rs.getObject("congelado_em", OffsetDateTime.class));
         o.setEnviadoEm(rs.getObject("enviado_em", OffsetDateTime.class));
         o.setValidoAte(rs.getObject("valido_ate", java.time.LocalDate.class));
@@ -105,9 +106,27 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
     public void atualizar(OrcamentoModel o) {
         jdbc.update("UPDATE orcamentos SET cliente_id = ?, descricao = ?, percentual_instalacao = ?, validade_dias = ?,"
                 + " area_total_m2 = ?, valor_itens = ?, valor_instalacao = ?, valor_total = ?, versao = versao + 1,"
-                + " atualizado_em = now() WHERE id = ?", o.getClienteId(), o.getDescricao(), o.getPercentualInstalacao(),
+                + " atualizado_em = now(), editado_em = now() WHERE id = ?", o.getClienteId(), o.getDescricao(), o.getPercentualInstalacao(),
                 o.getValidadeDias(), o.getAreaTotalM2(), o.getValorItens(), o.getValorInstalacao(), o.getValorTotal(),
                 o.getId());
+    }
+
+    @Override
+    public void definirEditadoEm(long id, OffsetDateTime editadoEm) {
+        jdbc.update("UPDATE orcamentos SET editado_em = ? WHERE id = ?", editadoEm, id);
+    }
+
+    @Override
+    public List<OrcamentoModel> rascunhosDesde(OffsetDateTime desde) {
+        return jdbc.query(SELECT + " WHERE o.ativo = true AND o.status = 'RASCUNHO' AND o.congelado_em IS NULL"
+                + " AND (?::timestamptz IS NULL OR o.atualizado_em > ?) ORDER BY o.id", MAPPER, desde, desde);
+    }
+
+    @Override
+    public List<Long> idsForaDeRascunhoDesde(OffsetDateTime desde) {
+        return jdbc.queryForList("SELECT id FROM orcamentos WHERE (ativo = false OR status <> 'RASCUNHO'"
+                + " OR congelado_em IS NOT NULL) AND GREATEST(atualizado_em, enviado_em, decidido_em, congelado_em) > ?"
+                + " ORDER BY id", Long.class, desde);
     }
 
     @Override
