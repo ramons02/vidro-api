@@ -18,7 +18,13 @@ Regras: controller sem regra de negócio, service sem SQL, repository sem regra 
 
 ## Executar
 
-Variáveis (valores padrão entre parênteses): `DB_URL` (`jdbc:postgresql://localhost:5432/artevidros`), `DB_USER`, `DB_PASS`, `SERVER_PORT` (`8080`), `JWT_SECRET` (obrigatória, mínimo de 32 caracteres), `COOKIE_SEGURO` (`true`; use `false` só em desenvolvimento sem HTTPS). Para criar os dois administradores iniciais com senha provisória: `ADMIN_1_NOME`, `ADMIN_1_EMAIL`, `ADMIN_1_SENHA` e as equivalentes `ADMIN_2_*`. Nunca versione senhas.
+Variáveis (valores padrão entre parênteses): `DB_URL` (`jdbc:postgresql://localhost:5432/artevidros`), `DB_USER`, `DB_PASS`, `SERVER_PORT` (`8080`), `JWT_SECRET` (obrigatória, mínimo de 32 caracteres), `COOKIE_SEGURO` (`true`; use `false` só em desenvolvimento sem HTTPS). Para criar o administrador padrão na primeira subida: `ADMIN_INICIAL_SENHA` (obrigatória para a carga; sem ela nada é criado e a API só registra isso) e `ADMIN_INICIAL_EMAIL` (padrão `admin@artevidros.com`). A senha é provisória: a troca é exigida no primeiro acesso e vale por 7 dias. Nunca versione senhas.
+
+### Carga inicial e recomendação de segurança
+
+1. Suba a API com `ADMIN_INICIAL_SENHA` definida; ela cria o usuário "Administrador" com o e-mail padrão, se ainda não existir.
+2. Entre com ele, troque a senha e, na tela de usuários, cada um dos dois donos cria o seu próprio login.
+3. Recomendação de segurança: depois que os donos criarem os seus logins, desativem o `admin@artevidros.com` na tela de usuários, porque o e-mail é previsível.
 
 Os testes de integração usam o Docker (PostgreSQL em contêiner pelo Testcontainers).
 
