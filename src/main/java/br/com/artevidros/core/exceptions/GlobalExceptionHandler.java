@@ -3,9 +3,12 @@ package br.com.artevidros.core.exceptions;
 import br.com.artevidros.core.controllers.response.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -36,6 +39,22 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleRegra(RuleValidationException e) {
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
                 .body(new ErrorResponse(e.getMessage(), Severity.WARNING, 422));
+    }
+
+    @ExceptionHandler(HttpException.class)
+    public ResponseEntity<ApiResponse<Object>> handleHttp(HttpException e) {
+        return ResponseEntity.status(e.getStatus())
+                .body(new ApiResponse<>(false, e.getMessage(), e.getDados(), List.of(e.getMessage())));
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNaoAutenticado(AuthenticationException e) {
+        return resposta(HttpStatus.UNAUTHORIZED, "Sessão expirada. Entre novamente.");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAcessoNegado(AccessDeniedException e) {
+        return resposta(HttpStatus.FORBIDDEN, "Acesso negado.");
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})

@@ -18,11 +18,15 @@ Regras: controller sem regra de negócio, service sem SQL, repository sem regra 
 
 ## Executar
 
-Variáveis (valores padrão entre parênteses): `DB_URL` (`jdbc:postgresql://localhost:5432/artevidros`), `DB_USER`, `DB_PASS`, `SERVER_PORT` (`8080`). Nunca versione senhas.
+Variáveis (valores padrão entre parênteses): `DB_URL` (`jdbc:postgresql://localhost:5432/artevidros`), `DB_USER`, `DB_PASS`, `SERVER_PORT` (`8080`), `JWT_SECRET` (obrigatória, mínimo de 32 caracteres), `COOKIE_SEGURO` (`true`; use `false` só em desenvolvimento sem HTTPS). Para criar os dois administradores iniciais com senha provisória: `ADMIN_1_NOME`, `ADMIN_1_EMAIL`, `ADMIN_1_SENHA` e as equivalentes `ADMIN_2_*`. Nunca versione senhas.
+
+Os testes de integração usam o Docker (PostgreSQL em contêiner pelo Testcontainers).
 
 ```text
 ./mvnw test
 ./mvnw spring-boot:run
 ```
 
-Primeiro recurso a implementar: HU-01, Entrar no sistema (`../vidro-docs/specs/001-hu-01-entrar-no-sistema`).
+## Recursos prontos
+
+- HU-01, Entrar no sistema: `POST /api/auth/login`, `POST /api/auth/renovar`, `POST /api/auth/sair`, `GET /api/auth/eu` (contrato em `../vidro-docs/specs/001-hu-01-entrar-no-sistema/contracts/auth.md`).

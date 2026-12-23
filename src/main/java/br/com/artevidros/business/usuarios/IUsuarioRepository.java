@@ -1,0 +1,18 @@
+package br.com.artevidros.business.usuarios;
+
+import br.com.artevidros.core.repositories.IGenericRepository;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+
+public interface IUsuarioRepository extends IGenericRepository<UsuarioModel> {
+
+    Optional<UsuarioModel> buscarPorEmail(String email);
+
+    /** Soma uma falha de senha e devolve o total acumulado. */
+    int somarFalha(Long id);
+
+    /** Bloqueia o usuário até o instante informado e zera a contagem de falhas. */
+    void bloquearAte(Long id, OffsetDateTime ate);
+
+    void zerarFalhas(Long id);
+}
