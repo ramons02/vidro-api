@@ -9,10 +9,10 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Impede o cache das respostas dos módulos com dados sensíveis, inclusive 401 e 403 (HU-04, HU-05). */
+/** Impede o cache das respostas dos módulos com dados sensíveis, inclusive 401 e 403 (HU-04, HU-05, HU-06). */
 @Component
 public class SemCacheFilter extends OncePerRequestFilter {
-    private static final List<String> PREFIXOS = List.of("/api/usuarios", "/api/clientes");
+    private static final List<String> PREFIXOS = List.of("/api/usuarios", "/api/clientes", "/api/materiais");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest req) {
