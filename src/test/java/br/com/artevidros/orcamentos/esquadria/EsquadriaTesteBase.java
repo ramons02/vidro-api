@@ -29,6 +29,8 @@ public abstract class EsquadriaTesteBase extends OrcamentoTesteBase {
     }
 
     private void limparTudo() {
+        jdbc.update("DELETE FROM guia_etapas");
+        jdbc.update("DELETE FROM entregas_obra");
         jdbc.update("DELETE FROM envios_plano_corte");
         jdbc.update("DELETE FROM envios_tempera");
         jdbc.update("DELETE FROM projeto_tempera_itens");
