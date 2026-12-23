@@ -1,6 +1,7 @@
 package br.com.artevidros.business.auth;
 
 import br.com.artevidros.business.usuarios.IUsuarioRepository;
+import br.com.artevidros.business.usuarios.IUsuarioService;
 import br.com.artevidros.business.usuarios.UsuarioModel;
 import br.com.artevidros.business.usuarios.UsuarioService;
 import br.com.artevidros.core.exceptions.HttpException;
@@ -25,6 +26,7 @@ public class AuthService {
     static final String MSG_CREDENCIAIS = "E-mail ou senha inválidos.";
     static final String MSG_EMAIL = "Informe um e-mail válido.";
     static final String MSG_DESATIVADO = "Usuário desativado. Fale com um administrador.";
+    static final String MSG_VENCIDA = "Senha provisória vencida. Peça a um administrador para redefinir a senha.";
     static final String MSG_SESSAO = "Sessão expirada. Entre novamente.";
     private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}");
 
@@ -32,6 +34,7 @@ public class AuthService {
     public record Resultado(LoginDTO login, String tokenRenovacao, Duration validadeRenovacao) {}
 
     private final IUsuarioRepository usuarios;
+    private final IUsuarioService usuarioService;
     private final ISessaoRepository sessoes;
     private final JwtService jwt;
     private final PasswordEncoder encoder;
@@ -40,9 +43,10 @@ public class AuthService {
     private final SecureRandom random = new SecureRandom();
     private final String hashFalso;
 
-    public AuthService(IUsuarioRepository usuarios, ISessaoRepository sessoes, JwtService jwt, PasswordEncoder encoder,
+    public AuthService(IUsuarioRepository usuarios, IUsuarioService usuarioService, ISessaoRepository sessoes, JwtService jwt, PasswordEncoder encoder,
             AuthProperties props, Clock clock) {
         this.usuarios = usuarios;
+        this.usuarioService = usuarioService;
         this.sessoes = sessoes;
         this.jwt = jwt;
         this.encoder = encoder;
@@ -77,8 +81,22 @@ public class AuthService {
         if (!u.isAtivo()) {
             throw new HttpException(HttpStatus.FORBIDDEN, MSG_DESATIVADO);
         }
+        if (u.isSenhaProvisoria() && u.getSenhaProvisoriaExpiraEm() != null
+                && !u.getSenhaProvisoriaExpiraEm().isAfter(agora)) {
+            throw new HttpException(HttpStatus.FORBIDDEN, MSG_VENCIDA);
+        }
         usuarios.zerarFalhas(u.getId());
         return abrirSessao(u, req.manter());
+    }
+
+    /** Troca a senha provisória, revoga todas as sessões da conta e abre uma sessão completa nova. */
+    @Transactional
+    public Resultado trocarSenha(long usuarioId, TrocarSenhaRequest req) {
+        usuarioService.trocarSenha(usuarioId, req == null ? null : req.senhaNova(), req == null ? null : req.confirmacao());
+        sessoes.revogarTodasDoUsuario(usuarioId, OffsetDateTime.now(clock));
+        UsuarioModel u = usuarios.buscarPorId(usuarioId)
+                .orElseThrow(() -> new HttpException(HttpStatus.UNAUTHORIZED, MSG_SESSAO));
+        return abrirSessao(u, false);
     }
 
     @Transactional(noRollbackFor = HttpException.class)

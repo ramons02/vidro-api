@@ -15,4 +15,5 @@ public class UsuarioModel extends BaseModel {
     private PerfilUsuario perfil = PerfilUsuario.ADMIN;
     private int tentativasFalhas;
     private OffsetDateTime bloqueadoAte;
+    private OffsetDateTime senhaProvisoriaExpiraEm;
 }

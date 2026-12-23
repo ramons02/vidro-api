@@ -1,25 +1,38 @@
 package br.com.artevidros.business.usuarios;
 
 import br.com.artevidros.core.services.GenericService;
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import br.com.artevidros.core.exceptions.CamposInvalidosException;
+import br.com.artevidros.core.exceptions.NegocioException;
 
 @Service
 public class UsuarioService extends GenericService<UsuarioModel, UsuarioDTO, IUsuarioRepository>
         implements IUsuarioService {
 
+    static final String MSG_NAO_AGUARDA_TROCA = "Esta conta não está aguardando a troca de senha.";
+
     private final UsuarioMapper mapper;
     private final IUsuarioValidation validation;
     private final PasswordEncoder encoder;
+    private final Clock clock;
+    private final long diasValidadeProvisoria;
 
     public UsuarioService(IUsuarioRepository repository, UsuarioMapper mapper, IUsuarioValidation validation,
-            PasswordEncoder encoder) {
+            PasswordEncoder encoder, Clock clock,
+            @Value("${app.auth.senha-provisoria-dias}") long diasValidadeProvisoria) {
         super(repository, "Usuário");
         this.mapper = mapper;
         this.validation = validation;
         this.encoder = encoder;
+        this.clock = clock;
+        this.diasValidadeProvisoria = diasValidadeProvisoria;
     }
 
     @Override
@@ -39,9 +52,25 @@ public class UsuarioService extends GenericService<UsuarioModel, UsuarioDTO, IUs
         u.setEmail(normalizarEmail(email));
         u.setSenhaHash(senhaProvisoria == null || senhaProvisoria.isBlank() ? null : encoder.encode(senhaProvisoria));
         u.setSenhaProvisoria(true);
+        u.setSenhaProvisoriaExpiraEm(OffsetDateTime.now(clock).plusDays(diasValidadeProvisoria));
         u.setPerfil(PerfilUsuario.ADMIN);
         validation.validar(u);
         return executarComTratamentoDuplicidade(() -> repository.salvar(u));
+    }
+
+    @Override
+    @Transactional
+    public void trocarSenha(Long id, String senhaNova, String confirmacao) {
+        UsuarioModel u = repository.buscarPorId(id).orElseThrow(() -> new NegocioException(MSG_NAO_AGUARDA_TROCA));
+        if (!u.isSenhaProvisoria()) {
+            throw new NegocioException(MSG_NAO_AGUARDA_TROCA);
+        }
+        boolean igualAAtual = senhaNova != null && !senhaNova.isEmpty() && encoder.matches(senhaNova, u.getSenhaHash());
+        var erros = SenhaPolitica.validar(senhaNova, confirmacao, igualAAtual);
+        if (!erros.isEmpty()) {
+            throw new CamposInvalidosException(erros);
+        }
+        repository.definirSenha(id, encoder.encode(senhaNova), false, null);
     }
 
     @Override

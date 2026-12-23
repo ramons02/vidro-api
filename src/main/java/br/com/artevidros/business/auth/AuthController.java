@@ -38,6 +38,15 @@ public class AuthController {
         return resposta(service.renovar(token), "Sessão renovada.");
     }
 
+    @PostMapping("/trocar-senha")
+    @PreAuthorize("hasRole('TROCA_SENHA')")
+    public ResponseEntity<ApiResponse<LoginDTO>> trocarSenha(@RequestBody TrocarSenhaRequest req, Authentication auth) {
+        AuthService.Resultado r = service.trocarSenha(Long.parseLong(auth.getName()), req);
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header(HttpHeaders.SET_COOKIE, cookie(r.tokenRenovacao(), r.validadeRenovacao()).toString())
+                .body(new ApiResponse<>(true, "Senha alterada com sucesso.", r.login(), null));
+    }
+
     @PostMapping("/sair")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Void>> sair(@CookieValue(name = COOKIE, required = false) String token) {

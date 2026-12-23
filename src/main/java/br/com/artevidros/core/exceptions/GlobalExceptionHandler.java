@@ -41,6 +41,11 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(e.getMessage(), Severity.WARNING, 422));
     }
 
+    @ExceptionHandler(CamposInvalidosException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCampos(CamposInvalidosException e) {
+        return ResponseEntity.badRequest().body(ApiResponse.erro(e.getMessage(), e.getErros()));
+    }
+
     @ExceptionHandler(HttpException.class)
     public ResponseEntity<ApiResponse<Object>> handleHttp(HttpException e) {
         return ResponseEntity.status(e.getStatus())
