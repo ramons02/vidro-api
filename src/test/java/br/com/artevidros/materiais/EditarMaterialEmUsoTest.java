@@ -12,7 +12,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 /** HU-06 (T010): material em uso só muda nome e preço. FR-011. */
 class EditarMaterialEmUsoTest extends MaterialTesteBase {
-    @MockitoBean
+    @MockitoBean(name = "vinculoMaterialOrcamentos")
     VinculoMaterialVerificador verificador;
 
     @Test
