@@ -1,0 +1,15 @@
+{
+  "versao": 1,
+  "descricao": "Vetores da regra de calculo do vidro (HU-10). Copia identica em vidro-app/src/tests/fixtures. Decimais em texto com ponto.",
+  "vidro": [
+    { "caso": "C1", "larguraCm": "120.0", "alturaCm": "190.0", "quantidade": 1, "precoM2": "380.00", "area": "2.2800", "areaExibicao": "2.28", "valor": "866.40" },
+    { "caso": "C2", "larguraCm": "100.0", "alturaCm": "100.0", "quantidade": 3, "precoM2": "150.00", "area": "3.0000", "areaExibicao": "3.00", "valor": "450.00" },
+    { "caso": "C3", "larguraCm": "123.4", "alturaCm": "56.7", "quantidade": 1, "precoM2": "450.00", "area": "0.6997", "areaExibicao": "0.70", "valor": "314.87" },
+    { "caso": "C4", "larguraCm": "100.5", "alturaCm": "100.5", "quantidade": 1, "precoM2": "150.50", "area": "1.0100", "areaExibicao": "1.01", "valor": "152.01" },
+    { "caso": "C5", "larguraCm": "33.3", "alturaCm": "33.3", "quantidade": 7, "precoM2": "150.00", "area": "0.7762", "areaExibicao": "0.78", "valor": "116.43" },
+    { "caso": "C6", "larguraCm": "177.0", "alturaCm": "56.5", "quantidade": 1, "precoM2": "100.00", "area": "1.0001", "areaExibicao": "1.00", "valor": "100.01" },
+    { "caso": "C7", "larguraCm": "1000.0", "alturaCm": "1000.0", "quantidade": 999, "precoM2": "1000.00", "area": "99900.0000", "areaExibicao": "99900.00", "valor": "99900000.00" },
+    { "caso": "C8", "larguraCm": "0.1", "alturaCm": "0.1", "quantidade": 1, "precoM2": "380.00", "area": "0.0000", "areaExibicao": "0.00", "valor": "0.00" },
+    { "caso": "C9", "larguraCm": "12.0", "alturaCm": "12.0", "quantidade": 1, "precoM2": "380.00", "area": "0.0144", "areaExibicao": "0.01", "valor": "5.47" }
+  ]
+}
