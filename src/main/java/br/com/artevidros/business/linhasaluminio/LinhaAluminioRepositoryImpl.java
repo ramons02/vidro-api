@@ -22,6 +22,8 @@ public class LinhaAluminioRepositoryImpl extends AbstractRepository<LinhaAlumini
         l.setPrecoMetro(rs.getObject("preco_metro", BigDecimal.class));
         l.setTrespasseCm(rs.getObject("trespasse_cm", BigDecimal.class));
         l.setDescontoAlturaCm(rs.getObject("desconto_altura_cm", BigDecimal.class));
+        l.setDescontoVidroLarguraCm(rs.getObject("desconto_vidro_largura_cm", BigDecimal.class));
+        l.setDescontoVidroAlturaCm(rs.getObject("desconto_vidro_altura_cm", BigDecimal.class));
         return l;
     };
 
@@ -52,9 +54,10 @@ public class LinhaAluminioRepositoryImpl extends AbstractRepository<LinhaAlumini
     @Override
     public LinhaAluminioModel salvar(LinhaAluminioModel l) {
         Long id = jdbc.queryForObject(
-                "INSERT INTO linhas_aluminio (nome, preco_metro, trespasse_cm, desconto_altura_cm, ativo)"
-                        + " VALUES (?, ?, ?, ?, ?) RETURNING id",
-                Long.class, l.getNome(), l.getPrecoMetro(), l.getTrespasseCm(), l.getDescontoAlturaCm(), l.isAtivo());
+                "INSERT INTO linhas_aluminio (nome, preco_metro, trespasse_cm, desconto_altura_cm, ativo,"
+                        + " desconto_vidro_largura_cm, desconto_vidro_altura_cm) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                Long.class, l.getNome(), l.getPrecoMetro(), l.getTrespasseCm(), l.getDescontoAlturaCm(), l.isAtivo(),
+                l.getDescontoVidroLarguraCm(), l.getDescontoVidroAlturaCm());
         l.setId(id);
         return l;
     }
@@ -62,7 +65,8 @@ public class LinhaAluminioRepositoryImpl extends AbstractRepository<LinhaAlumini
     @Override
     public void atualizar(LinhaAluminioModel l) {
         jdbc.update("UPDATE linhas_aluminio SET nome = ?, preco_metro = ?, trespasse_cm = ?, desconto_altura_cm = ?,"
-                + " data_hora_atualizacao = now() WHERE id = ?", l.getNome(), l.getPrecoMetro(), l.getTrespasseCm(),
-                l.getDescontoAlturaCm(), l.getId());
+                + " desconto_vidro_largura_cm = ?, desconto_vidro_altura_cm = ?, data_hora_atualizacao = now()"
+                + " WHERE id = ?", l.getNome(), l.getPrecoMetro(), l.getTrespasseCm(), l.getDescontoAlturaCm(),
+                l.getDescontoVidroLarguraCm(), l.getDescontoVidroAlturaCm(), l.getId());
     }
 }

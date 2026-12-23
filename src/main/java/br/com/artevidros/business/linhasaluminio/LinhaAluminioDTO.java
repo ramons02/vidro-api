@@ -13,6 +13,8 @@ public class LinhaAluminioDTO extends BaseDTO {
     private String precoMetro;
     private String trespasseCm;
     private String descontoAlturaCm;
+    private String descontoVidroLarguraCm;
+    private String descontoVidroAlturaCm;
     private OffsetDateTime dataHoraCriacao;
     private OffsetDateTime dataHoraAtualizacao;
 }

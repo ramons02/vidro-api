@@ -16,4 +16,7 @@ public class MaterialModel extends BaseModel {
     private BigDecimal preco;
     private OffsetDateTime precoAtualizadoEm;
     private OffsetDateTime atualizadoEm;
+    /** Só para a categoria Vidro (HU-16): espessura em mm e indicador de vidro temperado. */
+    private Integer espessuraMm;
+    private boolean temperado;
 }
