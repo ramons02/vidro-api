@@ -18,8 +18,6 @@ import tools.jackson.databind.JsonNode;
  */
 public abstract class TemperaTesteBase extends PropostaTesteBase {
     protected long comumId;
-    private boolean criouColunaFornecedor;
-    private boolean criouTabelaFornecedores;
 
     @BeforeEach
     void prepararTempera() throws Exception {
@@ -30,39 +28,21 @@ public abstract class TemperaTesteBase extends PropostaTesteBase {
     }
 
     @AfterEach
-    void desfazerFornecedores() {
+    void desfazerEnvios() {
         jdbc.update("DELETE FROM envios_tempera");
-        if (criouColunaFornecedor) {
-            jdbc.execute("ALTER TABLE materiais DROP COLUMN IF EXISTS fornecedor_id");
-        }
-        if (criouTabelaFornecedores) {
-            jdbc.execute("DROP TABLE IF EXISTS fornecedores");
-        }
-        criouColunaFornecedor = false;
-        criouTabelaFornecedores = false;
     }
 
-    /** Cria, só se faltarem, a tabela e a coluna que a HU-21 entrega; são removidas ao fim do teste. */
+    /** Mantido por compatibilidade: a tabela e a coluna de fornecedores agora vêm da migração da HU-21. */
     protected void garantirFornecedores() {
-        criouTabelaFornecedores = !existe("SELECT to_regclass('fornecedores') IS NOT NULL");
-        if (criouTabelaFornecedores) {
-            jdbc.execute("CREATE TABLE fornecedores (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,"
-                    + " nome VARCHAR(120) NOT NULL, whatsapp VARCHAR(20), ativo BOOLEAN NOT NULL DEFAULT true)");
-        }
-        criouColunaFornecedor = !existe("SELECT EXISTS (SELECT 1 FROM information_schema.columns"
-                + " WHERE table_name = 'materiais' AND column_name = 'fornecedor_id')");
-        if (criouColunaFornecedor) {
-            jdbc.execute("ALTER TABLE materiais ADD COLUMN fornecedor_id BIGINT");
-        }
+        // nada a criar
     }
 
-    private boolean existe(String sql) {
-        return Boolean.TRUE.equals(jdbc.queryForObject(sql, Boolean.class));
-    }
-
+    /** Fornecedor de teste; o WhatsApp pode vir formatado e é gravado só com dígitos. Sempre tem um telefone. */
     protected long fornecedor(String nome, String whatsapp) {
-        return jdbc.queryForObject("INSERT INTO fornecedores (nome, whatsapp) VALUES (?, ?) RETURNING id", Long.class,
-                nome, whatsapp);
+        String digitos = whatsapp == null ? null : whatsapp.replaceAll("\\D", "");
+        return jdbc.queryForObject(
+                "INSERT INTO fornecedores (nome, telefone, whatsapp, prazo_medio_dias) VALUES (?, '3133334444', ?, 5)"
+                        + " RETURNING id", Long.class, nome, digitos);
     }
 
     protected void vincular(long materialId, Long fornecedorId) {

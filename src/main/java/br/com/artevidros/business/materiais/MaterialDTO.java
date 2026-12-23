@@ -17,4 +17,7 @@ public class MaterialDTO extends BaseDTO {
     private boolean emUso;
     private Integer espessuraMm;
     private boolean temperado;
+    private Long fornecedorId;
+    private String fornecedorNome;
+    private Boolean fornecedorAtivo;
 }

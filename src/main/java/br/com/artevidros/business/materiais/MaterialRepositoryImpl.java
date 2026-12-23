@@ -26,8 +26,17 @@ public class MaterialRepositoryImpl extends AbstractRepository<MaterialModel> im
         m.setAtualizadoEm(rs.getObject("atualizado_em", OffsetDateTime.class));
         m.setEspessuraMm(rs.getObject("espessura_mm", Integer.class));
         m.setTemperado(rs.getBoolean("temperado"));
+        m.setFornecedorId(rs.getObject("fornecedor_id", Long.class));
+        m.setFornecedorNome(rs.getString("fornecedor_nome"));
+        m.setFornecedorAtivo(rs.getObject("fornecedor_ativo", Boolean.class));
         return m;
     };
+
+    /** Material com o nome e a situação do fornecedor vinculado (HU-21), sem consulta por linha. */
+    private static final String SELECT = "SELECT materiais.*,"
+            + " (SELECT f.nome FROM fornecedores f WHERE f.id = materiais.fornecedor_id) AS fornecedor_nome,"
+            + " (SELECT f.ativo FROM fornecedores f WHERE f.id = materiais.fornecedor_id) AS fornecedor_ativo"
+            + " FROM materiais";
 
     public MaterialRepositoryImpl(JdbcTemplate jdbc) {
         super(jdbc);
@@ -41,6 +50,11 @@ public class MaterialRepositoryImpl extends AbstractRepository<MaterialModel> im
     @Override
     protected RowMapper<MaterialModel> getRowMapper() {
         return MAPPER;
+    }
+
+    @Override
+    protected String getSelectSql() {
+        return SELECT;
     }
 
     @Override
@@ -72,10 +86,10 @@ public class MaterialRepositoryImpl extends AbstractRepository<MaterialModel> im
     @Override
     public MaterialModel salvar(MaterialModel m) {
         Long id = jdbc.queryForObject(
-                "INSERT INTO materiais (nome, nome_busca, categoria, unidade, preco, ativo, espessura_mm, temperado)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                "INSERT INTO materiais (nome, nome_busca, categoria, unidade, preco, ativo, espessura_mm, temperado,"
+                        + " fornecedor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
                 Long.class, m.getNome(), m.getNomeBusca(), m.getCategoria().name(), m.getUnidade().name(), m.getPreco(),
-                m.isAtivo(), m.getEspessuraMm(), m.isTemperado());
+                m.isAtivo(), m.getEspessuraMm(), m.isTemperado(), m.getFornecedorId());
         m.setId(id);
         return m;
     }
@@ -83,9 +97,10 @@ public class MaterialRepositoryImpl extends AbstractRepository<MaterialModel> im
     @Override
     public void atualizar(MaterialModel m) {
         jdbc.update("UPDATE materiais SET nome = ?, nome_busca = ?, categoria = ?, unidade = ?, preco = ?,"
-                + " preco_atualizado_em = ?, espessura_mm = ?, temperado = ?, atualizado_em = now() WHERE id = ?",
+                + " preco_atualizado_em = ?, espessura_mm = ?, temperado = ?, fornecedor_id = ?, atualizado_em = now()"
+                + " WHERE id = ?",
                 m.getNome(), m.getNomeBusca(), m.getCategoria().name(), m.getUnidade().name(), m.getPreco(),
-                m.getPrecoAtualizadoEm(), m.getEspessuraMm(), m.isTemperado(), m.getId());
+                m.getPrecoAtualizadoEm(), m.getEspessuraMm(), m.isTemperado(), m.getFornecedorId(), m.getId());
     }
 
     @Override

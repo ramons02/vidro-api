@@ -90,7 +90,7 @@ class PdfEEnvioTest extends TemperaTesteBase {
         assertThat(status(enviarTemperaBruto(id, String.valueOf(com), "WHATSAPP"))).isEqualTo(422);
         assertThat(status(enviarTemperaBruto(id, String.valueOf(sem), "WHATSAPP"))).isEqualTo(422);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM envios_tempera", Integer.class)).isZero();
-        jdbc.update("UPDATE fornecedores SET whatsapp = '(31) 90000-0000' WHERE id = ?", com);
+        jdbc.update("UPDATE fornecedores SET whatsapp = '31900000000' WHERE id = ?", com);
         assertThat(status(enviarTemperaBruto(id, String.valueOf(com), "WHATSAPP"))).isEqualTo(201);
         assertThat(projeto(id).get("envios").get(0).get("fornecedor").asString()).isEqualTo("Com Zap");
     }
