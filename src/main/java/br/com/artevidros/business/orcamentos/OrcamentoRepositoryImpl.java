@@ -117,9 +117,9 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
 
     @Override
     public void atualizarItem(OrcamentoItemModel i) {
-        jdbc.update("UPDATE orcamento_itens SET posicao = ?, material_id = ?, vidro_nome = ?, vidro_preco_m2 = ?,"
+        jdbc.update("UPDATE orcamento_itens SET posicao = ?, tipo = ?, material_id = ?, vidro_nome = ?, vidro_preco_m2 = ?,"
                 + " largura_cm = ?, altura_cm = ?, quantidade = ?, area_m2 = ?, valor_vidro = ?, valor_item = ?"
-                + " WHERE id = ?", i.getPosicao(), i.getMaterialId(), i.getVidroNome(), i.getVidroPrecoM2(),
+                + " WHERE id = ?", i.getPosicao(), i.getTipo().name(), i.getMaterialId(), i.getVidroNome(), i.getVidroPrecoM2(),
                 i.getLarguraCm(), i.getAlturaCm(), i.getQuantidade(), i.getAreaM2(), i.getValorVidro(), i.getValorItem(),
                 i.getId());
     }

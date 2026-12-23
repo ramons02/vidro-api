@@ -1,5 +1,6 @@
 package br.com.artevidros.business.orcamentos;
 
+import br.com.artevidros.business.orcamentos.esquadria.ItemEsquadriaModel;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,17 @@ public class OrcamentoMapper {
     private OrcamentoDTO.ItemDTO toItemDto(OrcamentoItemModel i) {
         return new OrcamentoDTO.ItemDTO(i.getId(), i.getPosicao(), i.getTipo(), i.getMaterialId(), i.getVidroNome(),
                 texto(i.getVidroPrecoM2()), texto(i.getLarguraCm()), texto(i.getAlturaCm()), i.getQuantidade(),
-                texto(i.getAreaM2()), texto(i.getValorItem()));
+                texto(i.getAreaM2()), texto(i.getValorVidro()), texto(i.getValorItem()),
+                i.getEsquadria() == null ? null : toEsquadriaDto(i.getEsquadria()));
+    }
+
+    private OrcamentoDTO.EsquadriaDTO toEsquadriaDto(ItemEsquadriaModel e) {
+        return new OrcamentoDTO.EsquadriaDTO(e.getTipologiaId(), e.getTipologiaNome(), e.getLinhaId(), e.getLinhaNome(),
+                e.getCorId(), e.getCorNome(), e.getNumFolhas(), e.isMarcoMeiaEsquadria(), texto(e.getPrecoMetro()),
+                texto(e.getTrespasseCm()), texto(e.getDescontoAlturaCm()), texto(e.getPerfilTotalM()),
+                texto(e.getValorPerfil()), e.getCortes().stream().map(c -> new OrcamentoDTO.CorteDTO(c.getOrdem(),
+                        c.getPeca(), c.getPerfil(), c.getQuantidade(), texto(c.getMedidaCm()), c.getAnguloGraus()))
+                        .toList());
     }
 
     /** {@code #} mais o número com no mínimo 4 dígitos. */

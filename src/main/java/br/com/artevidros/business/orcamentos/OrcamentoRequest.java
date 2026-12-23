@@ -9,7 +9,13 @@ import java.util.List;
 public record OrcamentoRequest(String idLocal, Long clienteId, String descricao, String percentualInstalacao,
         String validadeDias, Integer versao, List<ItemRequest> itens) {
 
-    /** Item de vidro. O {@code id} identifica um item já gravado; sem ele, o item é novo. */
+    /**
+     * Item de vidro ou de esquadria. O {@code id} identifica um item já gravado; sem ele, o item é novo. Sem {@code tipo}
+     * vale VIDRO. O bloco {@code esquadria} só vale para o tipo ESQUADRIA.
+     */
     public record ItemRequest(Long id, String idLocal, String tipo, Long materialId, String larguraCm, String alturaCm,
-            String quantidade) {}
+            String quantidade, EsquadriaRequest esquadria) {}
+
+    /** Escolhas da esquadria; trespasse, desconto, preço e cortes vêm sempre do cadastro. */
+    public record EsquadriaRequest(Long tipologiaId, Long linhaId, Long corId) {}
 }
