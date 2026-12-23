@@ -26,6 +26,7 @@ class NumeracaoIdempotenciaTest extends OrcamentoTesteBase {
         JsonNode b = criarPadrao();
         assertThat(b.get("numero").asInt()).isGreaterThanOrEqualTo(2);
         jdbc.update("DELETE FROM orcamento_itens");
+        jdbc.update("DELETE FROM lancamentos_financeiros");
         jdbc.update("DELETE FROM orcamentos");
         JsonNode c = criarPadrao();
         assertThat(c.get("numero").asInt()).isGreaterThan(b.get("numero").asInt());
