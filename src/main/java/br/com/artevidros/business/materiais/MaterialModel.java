@@ -19,4 +19,9 @@ public class MaterialModel extends BaseModel {
     /** Só para a categoria Vidro (HU-16): espessura em mm e indicador de vidro temperado. */
     private Integer espessuraMm;
     private boolean temperado;
+    /** Fornecedor do material (HU-21); nulo significa "Sem fornecedor". */
+    private Long fornecedorId;
+    /** Só leitura: nome e situação do fornecedor vinculado, vindos da consulta. */
+    private String fornecedorNome;
+    private Boolean fornecedorAtivo;
 }

@@ -54,6 +54,9 @@ public abstract class IntegracaoBase {
         jdbc.update("DELETE FROM entregas_obra");
         jdbc.update("DELETE FROM envios_plano_corte");
         jdbc.update("DELETE FROM envios_tempera");
+        jdbc.update("UPDATE materiais SET fornecedor_id = NULL WHERE fornecedor_id IS NOT NULL");
+        jdbc.update("DELETE FROM fornecedor_categorias");
+        jdbc.update("DELETE FROM fornecedores");
         jdbc.update("DELETE FROM projeto_tempera_itens");
         jdbc.update("DELETE FROM orcamento_item_cortes");
         jdbc.execute("TRUNCATE assinaturas_proposta");
