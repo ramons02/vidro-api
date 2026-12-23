@@ -3,3 +3,9 @@
 !.env.example
 .DS_Store
 Thumbs.db
+
+target/
+
+*.iml
+.idea/
+.vscode/
