@@ -76,6 +76,7 @@ public abstract class IntegracaoBase {
         jdbc.update("DELETE FROM orcamento_itens_esquadria");
         jdbc.update("DELETE FROM orcamento_itens");
         jdbc.update("DELETE FROM orcamentos");
+        jdbc.update("DELETE FROM vendas_externas");
         jdbc.update("DELETE FROM recuperacoes_senha");
         jdbc.update("DELETE FROM sessoes");
         jdbc.update("DELETE FROM usuarios");
