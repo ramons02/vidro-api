@@ -38,7 +38,7 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
     private static final float COL_VALOR = LARGURA - MARGEM;
     private static final float LARGURA_DESCRICAO = 340f;
     private static final float RODAPE = 60f;
-    private static final float ALTURA_TOTAIS = 110f;
+    private static final float ALTURA_TOTAIS = 140f;
     private static final float ALTURA_ASSINATURA = 170f;
     private static final float LADO_QR = 90f;
     private static final float ALTURA_QR = LADO_QR + 40f;
@@ -351,6 +351,11 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             texto(cs, normal, 10, CINZA, rotulo, y,
                     "Instalação (" + FormatoProposta.percentual(new BigDecimal(p.instalacao().percentual())) + "%)");
             direita(cs, normal, 10, Color.BLACK, COL_VALOR - 6, y, FormatoProposta.moeda(p.instalacao().valor()));
+            if (new BigDecimal(p.desconto()).signum() > 0) {
+                y -= 16;
+                texto(cs, normal, 10, CINZA, rotulo, y, "Desconto");
+                direita(cs, normal, 10, Color.BLACK, COL_VALOR - 6, y, "- " + FormatoProposta.moeda(p.desconto()));
+            }
             y -= 14;
             cs.setNonStrokingColor(CIANO);
             cs.addRect(rotulo - 6, y - 8, COL_VALOR - rotulo + 6, 26);
@@ -358,6 +363,10 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             texto(cs, negrito, 12, INDIGO, rotulo, y, "Total");
             direita(cs, negrito, 12, INDIGO, COL_VALOR - 6, y, FormatoProposta.moeda(p.valorTotal()));
             y -= 30;
+            if (p.formaPagamento() != null) {
+                texto(cs, normal, 10, Color.BLACK, MARGEM, y, "Forma de pagamento: " + p.formaPagamento());
+                y -= 16;
+            }
             texto(cs, normal, 9, CINZA, MARGEM, y, p.validade().texto().substring(0, 1).toUpperCase()
                     + p.validade().texto().substring(1) + ".");
         }

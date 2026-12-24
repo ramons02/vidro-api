@@ -23,6 +23,11 @@ public class OrcamentoModel extends BaseModel {
     private BigDecimal valorItens;
     private BigDecimal valorInstalacao;
     private BigDecimal valorTotal;
+    /** Desconto em reais (HU-30); {@code valorTotal} já sai líquido dele. */
+    private BigDecimal desconto = BigDecimal.ZERO.setScale(2);
+    private FormaPagamento formaPagamento;
+    /** Só em orçamento Aprovado (HU-30); não altera valores. */
+    private java.time.LocalDate dataConclusao;
     private int versao;
     private OffsetDateTime atualizadoEm;
     /** Horário da última edição aceita (HU-22); decide o conflito entre aparelhos. */

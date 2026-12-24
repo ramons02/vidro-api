@@ -10,7 +10,8 @@ public interface IClienteRepository extends IGenericRepository<ClienteModel> {
     /**
      * Lista ordenada pelo nome sem acento. {@code termoNome} e {@code digitos} (ambos opcionais) são aplicados com OU.
      */
-    List<ClienteModel> buscar(String termoNome, String digitos, boolean incluirDesativados);
+    /** {@code indiceDocumento} é o índice cego do documento digitado na busca (nulo se não for um documento válido). */
+    List<ClienteModel> buscar(String termoNome, String digitos, String indiceDocumento, boolean incluirDesativados);
 
     Optional<ClienteModel> buscarPorIdLocal(UUID idLocal);
 

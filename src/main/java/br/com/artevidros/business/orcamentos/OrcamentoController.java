@@ -70,6 +70,16 @@ public class OrcamentoController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Orçamento encontrado.", service.buscarPorId(id), null));
     }
 
+    /** Data de conclusão da obra (HU-30): só em orçamento Aprovado; nula apaga. */
+    @PutMapping("/{id}/conclusao")
+    public ResponseEntity<ApiResponse<OrcamentoDTO>> concluir(@PathVariable("id") Long id,
+            @RequestBody ConclusaoRequest req) {
+        return ResponseEntity.ok(new ApiResponse<>(true, "Data de conclusão salva.",
+                service.definirConclusao(id, req.dataConclusao()), null));
+    }
+
+    public record ConclusaoRequest(String dataConclusao) {}
+
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<OrcamentoDTO>> salvar(@PathVariable("id") Long id,
             @RequestBody OrcamentoRequest req) {

@@ -3,6 +3,7 @@ package br.com.artevidros.business.clientes;
 import br.com.artevidros.core.dtos.ErroCampo;
 import br.com.artevidros.core.exceptions.CamposInvalidosException;
 import br.com.artevidros.core.exceptions.HttpException;
+import br.com.artevidros.core.seguranca.CifradorCampo;
 import br.com.artevidros.core.services.GenericService;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
@@ -22,29 +23,33 @@ public class ClienteService extends GenericService<ClienteModel, ClienteDTO, ICl
             "Este cliente tem orçamentos ou obras e não pode ser removido. Você pode desativá-lo.";
 
     private final ClienteMapper mapper;
+    private final CifradorCampo cifrador;
     private final IClienteValidation validation;
     private final List<VinculoClienteVerificador> verificadores;
     private final List<HistoricoClienteFonte> fontes;
 
     public ClienteService(IClienteRepository repository, ClienteMapper mapper, IClienteValidation validation,
-            List<VinculoClienteVerificador> verificadores, List<HistoricoClienteFonte> fontes) {
+            List<VinculoClienteVerificador> verificadores, List<HistoricoClienteFonte> fontes, CifradorCampo cifrador) {
         super(repository, "Cliente");
         this.mapper = mapper;
         this.validation = validation;
         this.verificadores = verificadores;
         this.fontes = fontes;
+        this.cifrador = cifrador;
     }
 
     @Override
     protected ClienteDTO toDTO(ClienteModel model) {
-        return mapper.toDto(model);
+        return mapper.resumo(model);
     }
 
     @Override
     public List<ClienteDTO> buscar(String busca, boolean incluirDesativados) {
         String termo = NormalizacaoCliente.paraBusca(busca);
         String digitos = NormalizacaoCliente.digitosDaBusca(busca);
-        return repository.buscar(termo, digitos, incluirDesativados).stream().map(mapper::toDto).toList();
+        String doc = DocumentoFiscal.normalizar(busca);
+        String indice = doc != null && DocumentoFiscal.valido(doc) ? cifrador.indice(ClienteRepositoryImpl.CONTEXTO_DOCUMENTO, doc) : null;
+        return repository.buscar(termo, digitos, indice, incluirDesativados).stream().map(mapper::resumo).toList();
     }
 
     @Override

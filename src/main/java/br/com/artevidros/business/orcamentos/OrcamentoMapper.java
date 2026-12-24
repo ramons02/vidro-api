@@ -13,7 +13,7 @@ public class OrcamentoMapper {
                 o.getClienteNome(), o.getDescricao(), o.getStatus(), texto(o.getPercentualInstalacao()), o.getValidadeDias(),
                 texto(o.getAreaTotalM2()), texto(o.getValorItens()), texto(o.getValorInstalacao()),
                 texto(o.getValorTotal()), o.getVersao(), o.getAtualizadoEm(), o.getCongeladoEm(), o.getEnviadoEm(), o.getValidoAte(),
-                itens.stream().map(this::toItemDto).toList());
+                texto(o.getDesconto()), o.getFormaPagamento(), o.getDataConclusao(), itens.stream().map(this::toItemDto).toList());
     }
 
     private OrcamentoDTO.ItemDTO toItemDto(OrcamentoItemModel i) {

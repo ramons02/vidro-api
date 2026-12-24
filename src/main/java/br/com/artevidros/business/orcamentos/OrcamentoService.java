@@ -38,6 +38,9 @@ public class OrcamentoService implements IOrcamentoService {
     static final String MSG_MATERIAL = "Material inativo. Escolha outro tipo de vidro.";
     static final String MSG_ITEM = "Item não pertence a este orçamento.";
     static final String MSG_SOMENTE_LEITURA = "Orçamento enviado não pode ser alterado.";
+    static final String MSG_CONCLUSAO_STATUS = "A data de conclusão só vale para orçamento aprovado.";
+    static final String MSG_CONCLUSAO_DATA = "Informe uma data entre a aprovação e hoje.";
+    private static final BigDecimal ZERO = new BigDecimal("0.00");
     static final String MSG_CONFLITO = "O orçamento foi alterado em outro aparelho.";
 
     private final IOrcamentoRepository repository;
@@ -80,6 +83,8 @@ public class OrcamentoService implements IOrcamentoService {
         o.setDescricao(OrcamentoValidation.descricao(req.descricao()));
         o.setPercentualInstalacao(percentual(req));
         o.setValidadeDias(validade(req));
+        o.setDesconto(req.desconto() == null ? ZERO : OrcamentoValidation.lerDesconto(req.desconto()));
+        o.setFormaPagamento(FormaPagamento.ler(req.formaPagamento()));
         aplicarTotais(o, itens);
         Optional<Long> id = repository.inserir(o);
         if (id.isEmpty()) {
@@ -122,6 +127,12 @@ public class OrcamentoService implements IOrcamentoService {
         o.setDescricao(OrcamentoValidation.descricao(req.descricao()));
         o.setPercentualInstalacao(req.percentualInstalacao() == null ? o.getPercentualInstalacao() : percentual(req));
         o.setValidadeDias(req.validadeDias() == null ? o.getValidadeDias() : validade(req));
+        if (req.desconto() != null) {
+            o.setDesconto(OrcamentoValidation.lerDesconto(req.desconto()));
+        }
+        if (req.formaPagamento() != null) {
+            o.setFormaPagamento(FormaPagamento.ler(req.formaPagamento()));
+        }
         aplicarTotais(o, itens);
         repository.atualizar(o);
 
@@ -139,6 +150,36 @@ public class OrcamentoService implements IOrcamentoService {
             }
         }
         return dto(repository.buscarPorId(id).orElseThrow());
+    }
+
+    @Override
+    @Transactional
+    public OrcamentoDTO definirConclusao(Long id, String dataTexto) {
+        OrcamentoModel o = repository.buscarPorIdTravando(id).orElseThrow(OrcamentoService::naoEncontrado);
+        if (o.getStatus() != StatusOrcamento.APROVADO) {
+            throw new HttpException(HttpStatus.UNPROCESSABLE_ENTITY, MSG_CONCLUSAO_STATUS);
+        }
+        java.time.LocalDate data = null;
+        if (dataTexto != null && !dataTexto.isBlank()) {
+            try {
+                data = java.time.LocalDate.parse(dataTexto.trim());
+            } catch (java.time.format.DateTimeParseException e) {
+                throw conclusaoInvalida();
+            }
+            java.time.ZoneId fuso = br.com.artevidros.business.propostas.ValidadeProposta.FUSO;
+            java.time.LocalDate hoje = java.time.LocalDate.now(fuso);
+            java.time.LocalDate aprovacao = o.getDecididoEm() == null ? null
+                    : o.getDecididoEm().atZoneSameInstant(fuso).toLocalDate();
+            if (data.isAfter(hoje) || (aprovacao != null && data.isBefore(aprovacao))) {
+                throw conclusaoInvalida();
+            }
+        }
+        repository.definirDataConclusao(id, data);
+        return dto(repository.buscarPorId(id).orElseThrow());
+    }
+
+    private static CamposInvalidosException conclusaoInvalida() {
+        return new CamposInvalidosException(MSG_CONCLUSAO_DATA, List.of(new ErroCampo("dataConclusao", MSG_CONCLUSAO_DATA)));
     }
 
     /** Grava o item e, conforme o tipo, grava ou descarta a esquadria dele. */
@@ -281,7 +322,15 @@ public class OrcamentoService implements IOrcamentoService {
     private static void aplicarTotais(OrcamentoModel o, List<OrcamentoItemModel> itens) {
         ResultadoOrcamento t = CalculoOrcamento.calcular(
                 itens.stream().map(i -> new ItemCalculado(i.getAreaM2(), i.getValorItem())).toList(),
-                o.getPercentualInstalacao());
+                o.getPercentualInstalacao(), null);
+        // o desconto gravado pode ficar maior que o novo subtotal quando os itens mudam: recusa com a mensagem do desconto
+        if (!CalculoOrcamento.descontoValido(o.getDesconto(), t.valorItens(), t.valorInstalacao())) {
+            throw new CamposInvalidosException(OrcamentoValidation.MSG_DESCONTO,
+                    List.of(new ErroCampo("desconto", OrcamentoValidation.MSG_DESCONTO)));
+        }
+        t = CalculoOrcamento.calcular(
+                itens.stream().map(i -> new ItemCalculado(i.getAreaM2(), i.getValorItem())).toList(),
+                o.getPercentualInstalacao(), o.getDesconto());
         o.setAreaTotalM2(t.areaTotal());
         o.setValorItens(t.valorItens());
         o.setValorInstalacao(t.valorInstalacao());
