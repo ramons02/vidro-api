@@ -66,4 +66,54 @@ class CifradorCampoTest {
                 .hasMessageContaining("ARTE_VIDROS_CHAVE_DADOS");
         assertThatThrownBy(() -> new CifradorCampo("curta", "")).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void indicesTrazemChaveAtualEAnterior() {
+        CifradorCampo trocado = new CifradorCampo(OUTRA, CHAVE);
+        java.util.List<String> indices = trocado.indices("usuario.email", "a@b.com");
+        assertThat(indices).hasSize(2);
+        assertThat(indices.get(0)).isEqualTo(trocado.indice("usuario.email", "a@b.com"));
+        assertThat(indices.get(1)).isEqualTo(cifrador.indice("usuario.email", "a@b.com"));
+        assertThat(cifrador.indices("usuario.email", "a@b.com")).hasSize(1);
+        assertThat(cifrador.indices("usuario.email", null)).isEmpty();
+    }
+
+    @Test
+    void bytesIdaEVoltaComIdentificadorDaChave() {
+        byte[] original = "conteudo do arquivo".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] cifrado = cifrador.cifrarBytes(original);
+        assertThat(new String(cifrado, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("conteudo");
+        assertThat(cifrador.decifrarBytes(cifrado)).isEqualTo(original);
+        assertThat(new CifradorCampo(OUTRA, CHAVE).decifrarBytes(cifrado)).isEqualTo(original);
+        assertThat(new CifradorCampo(OUTRA, "").idChave()).isNotEqualTo(cifrador.idChave());
+        assertThat(cifrador.idChave()).hasSize(8);
+    }
+
+    @Test
+    void bytesAdulteradosOuComChaveDesconhecidaFalhamSemVazarConteudo() {
+        byte[] cifrado = cifrador.cifrarBytes("segredo-do-arquivo".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        byte[] adulterado = cifrado.clone();
+        adulterado[adulterado.length - 1] ^= 1;
+        assertThatThrownBy(() -> cifrador.decifrarBytes(adulterado)).isInstanceOf(IllegalStateException.class)
+                .hasMessageNotContaining("segredo");
+        assertThatThrownBy(() -> new CifradorCampo(OUTRA, "").decifrarBytes(cifrado))
+                .isInstanceOf(IllegalStateException.class).hasMessageNotContaining("segredo");
+    }
+
+    @Test
+    void identificaAChaveDoValorEAUsoDaAtual() {
+        String antigo = cifrador.cifrar("x");
+        CifradorCampo novo = new CifradorCampo(OUTRA, CHAVE);
+        assertThat(novo.idDoValor(antigo)).isEqualTo(cifrador.idChave());
+        assertThat(novo.usaChaveAtual(antigo)).isFalse();
+        assertThat(novo.usaChaveAtual(novo.cifrar("x"))).isTrue();
+        assertThat(novo.usaChaveAtual(null)).isTrue();
+    }
+
+    @Test
+    void lerUsaOCifradoEEmReservaOClaro() {
+        assertThat(cifrador.ler(cifrador.cifrar("novo"), "velho")).isEqualTo("novo");
+        assertThat(cifrador.ler(null, "velho")).isEqualTo("velho");
+        assertThat(cifrador.ler(null, null)).isNull();
+    }
 }
