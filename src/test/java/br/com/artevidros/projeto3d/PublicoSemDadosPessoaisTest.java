@@ -22,7 +22,7 @@ class PublicoSemDadosPessoaisTest extends Projeto3dTesteBase {
         assertThat(nomes(dados)).containsExactlyInAnyOrder("empresa", "itens", "ambiente");
         for (JsonNode item : dados.get("itens")) {
             assertThat(nomes(item)).containsExactlyInAnyOrder("tipo", "rotulo", "folhas", "corPerfil", "vidro", "larguraCm",
-                    "alturaCm", "quantidade");
+                    "alturaCm", "quantidade", "modelo", "categoria");
         }
     }
 
