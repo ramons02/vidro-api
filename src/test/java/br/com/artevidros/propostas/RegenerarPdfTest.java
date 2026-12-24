@@ -21,7 +21,7 @@ class RegenerarPdfTest extends PropostaTesteBase {
         assertThat(status(r)).isEqualTo(200);
         assertThat(Files.exists(arquivo)).isTrue();
         byte[] bytes = r.getResponse().getContentAsByteArray();
-        assertThat(bytes).isEqualTo(Files.readAllBytes(arquivo));
+        assertThat(bytes).isEqualTo(conteudo(arquivo));
         assertThat(textoDoPdf(bytes)).contains("#0001", "R$ 2.915,66", "Maria Fernandes");
         Map<String, Object> linha = jdbc.queryForMap("SELECT hash_sha256, tamanho_bytes FROM propostas_pdf WHERE orcamento_id = ?", id);
         assertThat(linha.get("hash_sha256").toString().trim()).isEqualTo(sha256(bytes));

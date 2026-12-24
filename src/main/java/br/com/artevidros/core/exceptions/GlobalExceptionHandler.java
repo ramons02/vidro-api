@@ -46,6 +46,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.erro(e.getMessage(), e.getErros()));
     }
 
+    @ExceptionHandler(RegraComCamposException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRegraComCampos(RegraComCamposException e) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(ApiResponse.erro(e.getMessage(), e.getErros()));
+    }
+
     @ExceptionHandler(HttpException.class)
     public ResponseEntity<ApiResponse<Object>> handleHttp(HttpException e) {
         return ResponseEntity.status(e.getStatus())
@@ -65,6 +70,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiResponse<Void>> handleRequisicaoInvalida(Exception e) {
         return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida");
+    }
+
+    /**
+     * Erro de banco (HU-32, FR-015): a mensagem do driver traz o SQL e o DETAIL com o valor que violou a restrição
+     * (por exemplo, um e-mail ou telefone). Nada disso vai para o log nem para a resposta: só o tipo e o SQLState.
+     */
+    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBanco(org.springframework.dao.DataAccessException e) {
+        String estado = "?";
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.sql.SQLException sql && sql.getSQLState() != null) {
+                estado = sql.getSQLState();
+                break;
+            }
+        }
+        LOG.error("Erro de banco de dados: tipo={} sqlstate={}", e.getClass().getSimpleName(), estado);
+        return resposta(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno. Tente novamente mais tarde.");
     }
 
     /** Erros do próprio Spring (rota inexistente, método não permitido) mantêm o seu status. */

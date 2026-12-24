@@ -38,26 +38,38 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
     private static final float COL_VALOR = LARGURA - MARGEM;
     private static final float LARGURA_DESCRICAO = 340f;
     private static final float RODAPE = 60f;
-    private static final float ALTURA_TOTAIS = 110f;
+    private static final float ALTURA_TOTAIS = 140f;
     private static final float ALTURA_ASSINATURA = 170f;
+    private static final float LADO_QR = 90f;
+    private static final float ALTURA_QR = LADO_QR + 40f;
 
     private final PDFont normal = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private final PDFont negrito = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
 
     @Override
     public byte[] gerar(PropostaDTO p) throws IOException {
-        return gerar(p, null);
+        return montar(p, null, null);
+    }
+
+    @Override
+    public byte[] gerar(PropostaDTO p, byte[] qrCodePng) throws IOException {
+        return montar(p, null, qrCodePng);
     }
 
     @Override
     public byte[] gerarAssinada(PropostaDTO p, byte[] imagemPng) throws IOException {
+        return gerarAssinada(p, imagemPng, null);
+    }
+
+    @Override
+    public byte[] gerarAssinada(PropostaDTO p, byte[] imagemPng, byte[] qrCodePng) throws IOException {
         if (p.assinatura() == null || imagemPng == null || imagemPng.length == 0) {
             throw new IOException("Assinatura ausente.");
         }
-        return gerar(p, imagemPng);
+        return montar(p, imagemPng, qrCodePng);
     }
 
-    private byte[] gerar(PropostaDTO p, byte[] imagemPng) throws IOException {
+    private byte[] montar(PropostaDTO p, byte[] imagemPng, byte[] qrCodePng) throws IOException {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
             PDImageXObject logo = carregarLogo(doc);
             Folha folha = new Folha(doc, logo, p);
@@ -65,6 +77,9 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             folha.dadosDoCliente();
             folha.tabela();
             folha.totais();
+            if (qrCodePng != null && qrCodePng.length > 0) {
+                folha.qrCode3d(qrCodePng);
+            }
             if (imagemPng != null) {
                 folha.assinatura(imagemPng);
             }
@@ -98,6 +113,7 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
                 String direita = "Proposta " + p.numeroFormatado() + " - página " + (i + 1) + " de " + total;
                 texto(cs, normal, 8, CINZA, MARGEM, 34, esquerda);
                 direita(cs, normal, 8, CINZA, COL_VALOR, 34, direita);
+                texto(cs, normal, 6.5f, CINZA, MARGEM, 22, br.com.artevidros.core.pdf.DocumentoPdf.AVISO_PRIVACIDADE);
             }
         }
     }
@@ -288,6 +304,18 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             }
         }
 
+        /** Bloco "Veja em 3D" (HU-28): o QR Code do link do projeto em 3D e uma linha de instrução. */
+        void qrCode3d(byte[] png) throws IOException {
+            garantir(ALTURA_QR);
+            y -= 26;
+            PDImageXObject imagem = PDImageXObject.createFromByteArray(doc, png, "qr3d");
+            cs.drawImage(imagem, MARGEM, y - LADO_QR + 12, LADO_QR, LADO_QR);
+            texto(cs, negrito, 12, INDIGO, MARGEM + LADO_QR + 14, y - 10, "Veja em 3D");
+            texto(cs, normal, 9, CINZA, MARGEM + LADO_QR + 14, y - 26, "Aponte a câmera do celular para o QR Code");
+            texto(cs, normal, 9, CINZA, MARGEM + LADO_QR + 14, y - 38, "e veja o projeto em 3D.");
+            y -= LADO_QR;
+        }
+
         /** Bloco de assinatura (HU-14): imagem, momento, nome do cliente e código de verificação. */
         void assinatura(byte[] png) throws IOException {
             garantir(ALTURA_ASSINATURA);
@@ -324,6 +352,11 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             texto(cs, normal, 10, CINZA, rotulo, y,
                     "Instalação (" + FormatoProposta.percentual(new BigDecimal(p.instalacao().percentual())) + "%)");
             direita(cs, normal, 10, Color.BLACK, COL_VALOR - 6, y, FormatoProposta.moeda(p.instalacao().valor()));
+            if (new BigDecimal(p.desconto()).signum() > 0) {
+                y -= 16;
+                texto(cs, normal, 10, CINZA, rotulo, y, "Desconto");
+                direita(cs, normal, 10, Color.BLACK, COL_VALOR - 6, y, "- " + FormatoProposta.moeda(p.desconto()));
+            }
             y -= 14;
             cs.setNonStrokingColor(CIANO);
             cs.addRect(rotulo - 6, y - 8, COL_VALOR - rotulo + 6, 26);
@@ -331,6 +364,10 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             texto(cs, negrito, 12, INDIGO, rotulo, y, "Total");
             direita(cs, negrito, 12, INDIGO, COL_VALOR - 6, y, FormatoProposta.moeda(p.valorTotal()));
             y -= 30;
+            if (p.formaPagamento() != null) {
+                texto(cs, normal, 10, Color.BLACK, MARGEM, y, "Forma de pagamento: " + p.formaPagamento());
+                y -= 16;
+            }
             texto(cs, normal, 9, CINZA, MARGEM, y, p.validade().texto().substring(0, 1).toUpperCase()
                     + p.validade().texto().substring(1) + ".");
         }

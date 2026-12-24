@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 /** HU-05 (T010): remoção definitiva só sem vínculo. FR-008, FR-009, CA-6. */
 class RemoverClienteTest extends ClienteTesteBase {
-    @MockitoBean
+    @MockitoBean(name = "vinculoClienteOrcamentos")
     VinculoClienteVerificador verificador;
 
     @Test

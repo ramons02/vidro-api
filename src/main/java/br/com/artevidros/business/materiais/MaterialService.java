@@ -1,5 +1,6 @@
 package br.com.artevidros.business.materiais;
 
+import br.com.artevidros.business.fornecedores.IFornecedorService;
 import br.com.artevidros.core.dtos.ErroCampo;
 import br.com.artevidros.core.exceptions.CamposInvalidosException;
 import br.com.artevidros.core.exceptions.HttpException;
@@ -23,13 +24,15 @@ public class MaterialService extends GenericService<MaterialModel, MaterialDTO, 
     private final MaterialMapper mapper;
     private final IMaterialValidation validation;
     private final List<VinculoMaterialVerificador> verificadores;
+    private final IFornecedorService fornecedores;
 
     public MaterialService(IMaterialRepository repository, MaterialMapper mapper, IMaterialValidation validation,
-            List<VinculoMaterialVerificador> verificadores) {
+            List<VinculoMaterialVerificador> verificadores, IFornecedorService fornecedores) {
         super(repository, "Material");
         this.mapper = mapper;
         this.validation = validation;
         this.verificadores = verificadores;
+        this.fornecedores = fornecedores;
     }
 
     @Override
@@ -66,7 +69,11 @@ public class MaterialService extends GenericService<MaterialModel, MaterialDTO, 
         exigirValido(validation.validarRequest(req));
         MaterialModel novo = mapper.toModel(req);
         validation.validar(novo);
-        return mapper.toDto(executarComTratamentoDuplicidade(() -> repository.salvar(novo)), false);
+        if (novo.getFornecedorId() != null) {
+            fornecedores.exigirAtivoParaVinculo(novo.getFornecedorId());
+        }
+        MaterialModel salvo = executarComTratamentoDuplicidade(() -> repository.salvar(novo));
+        return mapper.toDto(buscarOuNaoEncontrado(salvo.getId()), false);
     }
 
     @Override
@@ -76,8 +83,13 @@ public class MaterialService extends GenericService<MaterialModel, MaterialDTO, 
         CategoriaMaterial categoria = m.getCategoria();
         UnidadeMaterial unidade = m.getUnidade();
         var precoAnterior = m.getPreco();
+        Long fornecedorAnterior = m.getFornecedorId();
         mapper.aplicar(m, req);
         validation.validar(m);
+        // só um novo vínculo exige fornecedor ativo; o vínculo antigo com fornecedor inativo permanece
+        if (m.getFornecedorId() != null && !m.getFornecedorId().equals(fornecedorAnterior)) {
+            fornecedores.exigirAtivoParaVinculo(m.getFornecedorId());
+        }
         boolean emUso = emUso(id);
         if (emUso && (m.getCategoria() != categoria || m.getUnidade() != unidade)) {
             throw new NegocioException(MSG_EDICAO_EM_USO);
@@ -86,7 +98,7 @@ public class MaterialService extends GenericService<MaterialModel, MaterialDTO, 
             m.setPrecoAtualizadoEm(OffsetDateTime.now());
         }
         executarComTratamentoDuplicidade(() -> repository.atualizar(m));
-        return mapper.toDto(m, emUso);
+        return mapper.toDto(buscarOuNaoEncontrado(id), emUso);
     }
 
     @Override

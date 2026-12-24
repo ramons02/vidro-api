@@ -40,8 +40,9 @@ public abstract class PropostaTesteBase extends EsquadriaTesteBase {
 
     @BeforeEach
     void clienteComContato() throws Exception {
-        jdbc.update("UPDATE clientes SET nome = ?, telefone = ?, email = ?, endereco = ?, cidade = ? WHERE id = ?", "Maria Fernandes",
-                "31988221010", "maria@exemplo.com.br", "Rua das Flores, 100", "Belo Horizonte", clienteId);
+        jdbc.update("UPDATE clientes SET nome_cif = ?, telefone_cif = ?, email_cif = ?, endereco_cif = ?, cidade = ? WHERE id = ?",
+                cif("Maria Fernandes"), cif("31988221010"), cif("maria@exemplo.com.br"), cif("Rua das Flores, 100"),
+                "Belo Horizonte", clienteId);
     }
 
     /** Orçamento com um item de vidro e um de esquadria: itens 2535,36, instalação 380,30 e total 2915,66. */
@@ -78,6 +79,19 @@ public abstract class PropostaTesteBase extends EsquadriaTesteBase {
 
     protected static String sha256(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    protected br.com.artevidros.business.propostas.ArmazenamentoArquivos armazenamento;
+
+    /** Conteúdo original do arquivo gravado (HU-32: em disco ele está cifrado, com o cabeçalho AVC1). */
+    protected byte[] conteudo(Path arquivo) throws java.io.IOException {
+        String relativo = DIRETORIO.relativize(arquivo).toString().replace('\\', '/');
+        return armazenamento.ler(relativo).orElseThrow();
+    }
+
+    protected byte[] conteudoDoPdf(long orcamentoId) throws java.io.IOException {
+        return conteudo(arquivoDoPdf(orcamentoId));
     }
 
     protected Path arquivoDoPdf(long orcamentoId) {

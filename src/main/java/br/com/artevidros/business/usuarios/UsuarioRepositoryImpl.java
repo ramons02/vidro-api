@@ -1,6 +1,7 @@
 package br.com.artevidros.business.usuarios;
 
 import br.com.artevidros.core.repositories.AbstractRepository;
+import br.com.artevidros.core.seguranca.CifradorCampo;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.OffsetDateTime;
@@ -14,13 +15,18 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> implements IUsuarioRepository {
 
-    private static final RowMapper<UsuarioModel> MAPPER = (rs, n) -> {
+    static final String CONTEXTO_EMAIL = "usuario.email";
+
+    private final CifradorCampo cifrador;
+    private final RowMapper<UsuarioModel> mapper = this::mapear;
+
+    private UsuarioModel mapear(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         UsuarioModel u = new UsuarioModel();
         u.setId(rs.getLong("id"));
         u.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
         u.setAtivo(rs.getBoolean("ativo"));
         u.setNome(rs.getString("nome"));
-        u.setEmail(rs.getString("email"));
+        u.setEmail(cifrador.decifrar(rs.getString("email_cif")));
         u.setSenhaHash(rs.getString("senha_hash"));
         u.setSenhaProvisoria(rs.getBoolean("senha_provisoria"));
         u.setPerfil(PerfilUsuario.valueOf(rs.getString("perfil")));
@@ -28,10 +34,11 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
         u.setBloqueadoAte(rs.getObject("bloqueado_ate", OffsetDateTime.class));
         u.setSenhaProvisoriaExpiraEm(rs.getObject("senha_provisoria_expira_em", OffsetDateTime.class));
         return u;
-    };
+    }
 
-    public UsuarioRepositoryImpl(JdbcTemplate jdbc) {
+    public UsuarioRepositoryImpl(JdbcTemplate jdbc, CifradorCampo cifrador) {
         super(jdbc);
+        this.cifrador = cifrador;
     }
 
     @Override
@@ -41,7 +48,7 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
 
     @Override
     protected RowMapper<UsuarioModel> getRowMapper() {
-        return MAPPER;
+        return mapper;
     }
 
     @Override
@@ -49,16 +56,17 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
         GeneratedKeyHolder chave = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO usuarios (nome, email, senha_hash, senha_provisoria, senha_provisoria_expira_em, perfil, ativo)"
-                            + " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO usuarios (nome, senha_hash, senha_provisoria, senha_provisoria_expira_em, perfil, ativo,"
+                            + " email_cif, email_idx) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, u.getNome());
-            ps.setString(2, u.getEmail());
-            ps.setString(3, u.getSenhaHash());
-            ps.setBoolean(4, u.isSenhaProvisoria());
-            ps.setObject(5, u.getSenhaProvisoriaExpiraEm());
-            ps.setString(6, u.getPerfil().name());
-            ps.setBoolean(7, u.isAtivo());
+            ps.setString(2, u.getSenhaHash());
+            ps.setBoolean(3, u.isSenhaProvisoria());
+            ps.setObject(4, u.getSenhaProvisoriaExpiraEm());
+            ps.setString(5, u.getPerfil().name());
+            ps.setBoolean(6, u.isAtivo());
+            ps.setString(7, cifrador.cifrar(u.getEmail()));
+            ps.setString(8, cifrador.indice(CONTEXTO_EMAIL, u.getEmail()));
             return ps;
         }, chave);
         u.setId(((Number) chave.getKeys().get("id")).longValue());
@@ -67,8 +75,10 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
 
     @Override
     public void atualizar(UsuarioModel u) {
-        jdbc.update("UPDATE usuarios SET nome = ?, email = ?, senha_hash = ?, senha_provisoria = ?, ativo = ? WHERE id = ?",
-                u.getNome(), u.getEmail(), u.getSenhaHash(), u.isSenhaProvisoria(), u.isAtivo(), u.getId());
+        jdbc.update("UPDATE usuarios SET nome = ?, email_cif = ?, email_idx = ?, senha_hash = ?,"
+                + " senha_provisoria = ?, ativo = ? WHERE id = ?", u.getNome(), cifrador.cifrar(u.getEmail()),
+                cifrador.indice(CONTEXTO_EMAIL, u.getEmail()), u.getSenhaHash(), u.isSenhaProvisoria(), u.isAtivo(),
+                u.getId());
     }
 
     @Override
@@ -79,7 +89,7 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
 
     @Override
     public List<UsuarioModel> listarParaGestao(Long logadoId) {
-        return jdbc.query(getSelectSql() + " ORDER BY (id = ?) DESC, data_hora_criacao, id", MAPPER, logadoId);
+        return jdbc.query(getSelectSql() + " ORDER BY (id = ?) DESC, data_hora_criacao, id", mapper, logadoId);
     }
 
     @Override
@@ -89,7 +99,13 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
 
     @Override
     public Optional<UsuarioModel> buscarPorEmail(String email) {
-        return jdbc.query(getSelectSql() + " WHERE email = ?", MAPPER, email).stream().findFirst();
+        List<String> indices = cifrador.indices(CONTEXTO_EMAIL, email);
+        if (indices.isEmpty()) {
+            return Optional.empty();
+        }
+        String marcas = String.join(", ", java.util.Collections.nCopies(indices.size(), "?"));
+        return jdbc.query(getSelectSql() + " WHERE email_idx IN (" + marcas + ")", mapper, indices.toArray()).stream()
+                .findFirst();
     }
 
     @Override

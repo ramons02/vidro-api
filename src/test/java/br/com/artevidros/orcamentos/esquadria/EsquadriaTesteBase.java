@@ -29,14 +29,23 @@ public abstract class EsquadriaTesteBase extends OrcamentoTesteBase {
     }
 
     private void limparTudo() {
+        jdbc.update("DELETE FROM recibos");
+        jdbc.update("DELETE FROM contratos");
+        jdbc.update("DELETE FROM guia_etapas");
+        jdbc.update("DELETE FROM entregas_obra");
+        jdbc.update("DELETE FROM envios_plano_corte");
         jdbc.update("DELETE FROM envios_tempera");
         jdbc.update("DELETE FROM projeto_tempera_itens");
         jdbc.update("DELETE FROM orcamento_item_cortes");
         jdbc.execute("TRUNCATE assinaturas_proposta");
         jdbc.update("DELETE FROM propostas_pdf");
+        jdbc.update("DELETE FROM projeto_3d_ambientes");
+        jdbc.update("DELETE FROM projeto_3d_links");
         jdbc.update("DELETE FROM proposta_links");
         jdbc.update("DELETE FROM orcamento_itens_esquadria");
         jdbc.update("DELETE FROM orcamento_itens");
+        jdbc.update("DELETE FROM agendamentos");
+        jdbc.update("DELETE FROM lancamentos_financeiros");
         jdbc.update("DELETE FROM orcamentos");
         jdbc.update("DELETE FROM tipologias WHERE propria");
         jdbc.update("DELETE FROM linhas_aluminio");

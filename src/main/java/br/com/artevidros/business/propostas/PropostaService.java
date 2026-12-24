@@ -10,6 +10,7 @@ import br.com.artevidros.business.orcamentos.StatusOrcamento;
 import br.com.artevidros.business.orcamentos.TipoItemOrcamento;
 import br.com.artevidros.business.propostas.assinatura.AssinaturaModel;
 import br.com.artevidros.business.propostas.assinatura.CodigoVerificacao;
+import br.com.artevidros.business.projeto3d.IProjeto3dService;
 import br.com.artevidros.business.propostas.assinatura.IAssinaturaRepository;
 import br.com.artevidros.core.exceptions.HttpException;
 import br.com.artevidros.core.exceptions.NegocioException;
@@ -52,11 +53,13 @@ public class PropostaService implements IPropostaService {
     private final IPropostaPdfGerador gerador;
     private final ArmazenamentoArquivos arquivos;
     private final IAssinaturaRepository assinaturas;
+    private final IProjeto3dService projeto3d;
     private final String urlPublica;
 
     public PropostaService(IOrcamentoRepository orcamentos, IOrcamentoService orcamentoService, IClienteRepository clientes,
             IPropostaRepository repository, IPropostaPdfGerador gerador, ArmazenamentoArquivos arquivos,
-            IAssinaturaRepository assinaturas, @Value("${arte-vidros.url-publica}") String urlPublica) {
+            IAssinaturaRepository assinaturas, IProjeto3dService projeto3d,
+            @Value("${arte-vidros.url-publica}") String urlPublica) {
         this.orcamentos = orcamentos;
         this.orcamentoService = orcamentoService;
         this.clientes = clientes;
@@ -64,6 +67,7 @@ public class PropostaService implements IPropostaService {
         this.gerador = gerador;
         this.arquivos = arquivos;
         this.assinaturas = assinaturas;
+        this.projeto3d = projeto3d;
         this.urlPublica = urlPublica.endsWith("/") ? urlPublica.substring(0, urlPublica.length() - 1) : urlPublica;
     }
 
@@ -78,7 +82,7 @@ public class PropostaService implements IPropostaService {
         OrcamentoDTO o = orcamentoService.buscarPorId(orcamentoId);
         String nome = "proposta-" + String.format("%04d", o.numero()) + ".pdf";
         if (o.status() == StatusOrcamento.RASCUNHO) {
-            return new Arquivo(gerarOuFalhar(montar(o)), nome);
+            return new Arquivo(gerarOuFalhar(montar(o), o.id()), nome);
         }
         return new Arquivo(arquivoGravado(o), nome);
     }
@@ -103,8 +107,9 @@ public class PropostaService implements IPropostaService {
         }
         PropostaLinkModel link = repository.linkDoOrcamento(orcamentoId).orElseThrow();
         String endereco = urlPublica + "/api/publico/propostas/" + link.getToken();
+        String link3d = projeto3d.urlParaEnvio(orcamentoId, usuarioLogado()).orElse(null);
         String mensagem = MensagemWhatsapp.texto(o.clienteNome(), o.numeroFormatado(), new BigDecimal(o.valorTotal()),
-                o.validoAte(), endereco);
+                o.validoAte(), endereco, link3d);
         return new EnvioDTO(o.status(), o.enviadoEm(), o.validoAte(), endereco, mensagem,
                 MensagemWhatsapp.url(telefone, mensagem));
     }
@@ -124,7 +129,7 @@ public class PropostaService implements IPropostaService {
         int versao = repository.ultimoPdf(orcamentoId).map(l -> l.getVersao() + 1).orElse(1);
         String caminho = caminho(o, versao);
         try {
-            byte[] pdf = gerador.gerarAssinada(montar(o), assinatura.getImagemPng());
+            byte[] pdf = assinado(montar(o), assinatura.getImagemPng(), orcamentoId);
             if (pdf == null || pdf.length == 0 || pdf.length > LIMITE_PDF_BYTES) {
                 throw new IOException("PDF fora do limite de tamanho.");
             }
@@ -162,7 +167,7 @@ public class PropostaService implements IPropostaService {
         OffsetDateTime agora = OffsetDateTime.now();
         LocalDate validoAte = ValidadeProposta.validoAte(agora, travado.getValidadeDias());
         PropostaDTO folha = montar(comEnvio(o, agora, validoAte));
-        byte[] pdf = gerarOuFalhar(folha);
+        byte[] pdf = gerarOuFalhar(folha, o.id());
         String caminho = caminho(o, 1);
         try {
             arquivos.gravar(caminho, pdf);
@@ -185,7 +190,7 @@ public class PropostaService implements IPropostaService {
         return new OrcamentoDTO(o.id(), o.idLocal(), o.numero(), o.numeroFormatado(), o.clienteId(), o.clienteNome(),
                 o.descricao(), StatusOrcamento.ENVIADO, o.percentualInstalacao(), o.validadeDias(), o.areaTotalM2(), o.valorItens(),
                 o.valorInstalacao(), o.valorTotal(), o.versao(), o.atualizadoEm(), o.congeladoEm(), enviadoEm, validoAte,
-                o.itens());
+                o.desconto(), o.formaPagamento(), o.dataConclusao(), o.solicitarNf(), o.itens());
     }
 
     private void exigirItensComValor(OrcamentoDTO o) {
@@ -234,7 +239,7 @@ public class PropostaService implements IPropostaService {
         } catch (IOException | RuntimeException e) {
             throw new HttpException(HttpStatus.INTERNAL_SERVER_ERROR, MSG_FALHA_PDF);
         }
-        byte[] pdf = linha != null && linha.isAssinada() ? regenerarAssinado(o) : gerarOuFalhar(montar(o));
+        byte[] pdf = linha != null && linha.isAssinada() ? regenerarAssinado(o) : gerarOuFalhar(montar(o), o.id());
         try {
             arquivos.gravar(caminho, pdf);
         } catch (IOException | RuntimeException e) {
@@ -257,15 +262,17 @@ public class PropostaService implements IPropostaService {
     private byte[] regenerarAssinado(OrcamentoDTO o) {
         try {
             AssinaturaModel a = assinaturas.doOrcamento(o.id()).orElseThrow();
-            return gerador.gerarAssinada(montar(o), a.getImagemPng());
+            return assinado(montar(o), a.getImagemPng(), o.id());
         } catch (IOException | RuntimeException e) {
             throw new HttpException(HttpStatus.INTERNAL_SERVER_ERROR, MSG_FALHA_PDF);
         }
     }
 
-    private byte[] gerarOuFalhar(PropostaDTO folha) {
+    /** Gera o PDF; o QR Code "Veja em 3D" entra se puder ser gerado, e a falta dele nunca bloqueia (HU-28, FR-012). */
+    private byte[] gerarOuFalhar(PropostaDTO folha, long orcamentoId) {
+        Optional<byte[]> qr = projeto3d.qrCodeParaProposta(orcamentoId, usuarioLogado());
         try {
-            byte[] pdf = gerador.gerar(folha);
+            byte[] pdf = qr.isPresent() ? gerador.gerar(folha, qr.get()) : gerador.gerar(folha);
             if (pdf == null || pdf.length == 0 || pdf.length > LIMITE_PDF_BYTES) {
                 throw new IOException("PDF fora do limite de tamanho.");
             }
@@ -273,6 +280,21 @@ public class PropostaService implements IPropostaService {
         } catch (IOException | RuntimeException e) {
             throw new HttpException(HttpStatus.INTERNAL_SERVER_ERROR, MSG_FALHA_PDF);
         }
+    }
+
+    /** PDF assinado; o QR Code entra só se o link 3D já estiver vigente (a assinatura nunca cria link). */
+    private byte[] assinado(PropostaDTO folha, byte[] imagem, long orcamentoId) throws IOException {
+        Optional<byte[]> qr = projeto3d.qrCodeParaProposta(orcamentoId, null);
+        return qr.isPresent() ? gerador.gerarAssinada(folha, imagem, qr.get()) : gerador.gerarAssinada(folha, imagem);
+    }
+
+    /** Id do usuário da sessão, ou nulo sem sessão (rota pública). */
+    private static Long usuarioLogado() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null || !auth.getName().matches("\\d{1,18}")) {
+            return null;
+        }
+        return Long.valueOf(auth.getName());
     }
 
     // ----- folha -----
@@ -287,7 +309,8 @@ public class PropostaService implements IPropostaService {
         return new PropostaDTO(o.numeroFormatado(), o.status(), emitida,
                 new PropostaDTO.Validade(o.validadeDias(), o.validoAte(), validadeTexto),
                 new PropostaDTO.Cliente(o.clienteNome()), o.descricao(), itens, o.valorItens(),
-                new PropostaDTO.Instalacao(o.percentualInstalacao(), o.valorInstalacao()), o.valorTotal(), resumoAssinatura(o.id()));
+                new PropostaDTO.Instalacao(o.percentualInstalacao(), o.valorInstalacao()),
+                o.desconto(), o.formaPagamento() == null ? null : o.formaPagamento().rotulo(), o.valorTotal(), resumoAssinatura(o.id()));
     }
 
     private PropostaDTO.Assinatura resumoAssinatura(Long orcamentoId) {

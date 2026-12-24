@@ -13,7 +13,7 @@ class PropostaCongeladaTest extends PropostaTesteBase {
     void mudarPrecoDoMaterialNaoAlteraAPropostaNemOPdf() throws Exception {
         long id = orcamentoMisto();
         enviar(id);
-        byte[] pdfAntes = Files.readAllBytes(arquivoDoPdf(id));
+        byte[] pdfAntes = conteudoDoPdf(id);
         JsonNode antes = corpo(propostaBruta(id)).get("dados");
         jdbc.update("UPDATE materiais SET preco = 999.00 WHERE id = ?", vidroId);
         jdbc.update("UPDATE linhas_aluminio SET preco_metro = 99.00 WHERE id = ?", suprema);
@@ -29,8 +29,8 @@ class PropostaCongeladaTest extends PropostaTesteBase {
     void renomearOClienteDepoisDoEnvioNaoMudaOArquivoGravado() throws Exception {
         long id = orcamentoMisto();
         enviar(id);
-        byte[] pdfAntes = Files.readAllBytes(arquivoDoPdf(id));
-        jdbc.update("UPDATE clientes SET nome = 'Outro Nome' WHERE id = ?", clienteId);
+        byte[] pdfAntes = conteudoDoPdf(id);
+        jdbc.update("UPDATE clientes SET nome_cif = ? WHERE id = ?", cif("Outro Nome"), clienteId);
         assertThat(pdfBruto(id).getResponse().getContentAsByteArray()).isEqualTo(pdfAntes);
     }
 }

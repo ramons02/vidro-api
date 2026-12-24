@@ -9,7 +9,8 @@ public record OrcamentoDTO(Long id, UUID idLocal, int numero, String numeroForma
         String clienteNome, String descricao, StatusOrcamento status, String percentualInstalacao, int validadeDias,
         String areaTotalM2, String valorItens, String valorInstalacao, String valorTotal, int versao,
         OffsetDateTime atualizadoEm, OffsetDateTime congeladoEm, OffsetDateTime enviadoEm,
-        java.time.LocalDate validoAte, List<ItemDTO> itens) {
+        java.time.LocalDate validoAte, String desconto, FormaPagamento formaPagamento, java.time.LocalDate dataConclusao,
+        boolean solicitarNf, List<ItemDTO> itens) {
 
     /** {@code esquadria} é nulo para item de vidro. */
     public record ItemDTO(Long id, int posicao, TipoItemOrcamento tipo, Long materialId, String vidroNome,

@@ -70,6 +70,26 @@ public class OrcamentoController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Orçamento encontrado.", service.buscarPorId(id), null));
     }
 
+    /** Data de conclusão da obra (HU-30): só em orçamento Aprovado; nula apaga. */
+    @PutMapping("/{id}/conclusao")
+    public ResponseEntity<ApiResponse<OrcamentoDTO>> concluir(@PathVariable("id") Long id,
+            @RequestBody ConclusaoRequest req) {
+        return ResponseEntity.ok(new ApiResponse<>(true, "Data de conclusão salva.",
+                service.definirConclusao(id, req.dataConclusao()), null));
+    }
+
+    public record ConclusaoRequest(String dataConclusao) {}
+
+    /** Pedido de nota fiscal (HU-29): vale em qualquer situação menos Recusado e não altera valores. */
+    @PutMapping("/{id}/nota")
+    public ResponseEntity<ApiResponse<OrcamentoDTO>> solicitarNota(@PathVariable("id") Long id,
+            @RequestBody NotaRequest req) {
+        return ResponseEntity.ok(new ApiResponse<>(true, "Solicitação de nota salva.",
+                service.definirSolicitarNf(id, req.solicitarNf()), null));
+    }
+
+    public record NotaRequest(Boolean solicitarNf) {}
+
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<OrcamentoDTO>> salvar(@PathVariable("id") Long id,
             @RequestBody OrcamentoRequest req) {

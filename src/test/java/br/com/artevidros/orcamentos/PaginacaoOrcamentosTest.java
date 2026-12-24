@@ -9,8 +9,8 @@ import tools.jackson.databind.JsonNode;
 class PaginacaoOrcamentosTest extends AcompanhamentoTesteBase {
 
     private void inserir(int quantidade) {
-        jdbc.update("INSERT INTO orcamentos (id_local, cliente_id, descricao) SELECT gen_random_uuid(), ?, 'Orcamento ' || g"
-                + " FROM generate_series(1, ?) g", clienteId, quantidade);
+        jdbc.update("INSERT INTO orcamentos (id_local, cliente_id, descricao_cif) SELECT gen_random_uuid(), ?, ?"
+                + " FROM generate_series(1, ?) g", clienteId, cif("Orcamento"), quantidade);
     }
 
     @Test

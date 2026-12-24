@@ -7,7 +7,24 @@ import java.util.List;
  * erro; valores calculados enviados pelo cliente são ignorados. A {@code versao} só vale no salvamento.
  */
 public record OrcamentoRequest(String idLocal, Long clienteId, String descricao, String percentualInstalacao,
-        String validadeDias, Integer versao, List<ItemRequest> itens) {
+        String validadeDias, Integer versao, List<ItemRequest> itens, String desconto, String formaPagamento,
+        Boolean solicitarNf) {
+
+    /** Sem a marcação de nota (HU-29): nulo vale a regra automática de marcação ao definir ou trocar o cliente. */
+    public OrcamentoRequest(String idLocal, Long clienteId, String descricao, String percentualInstalacao,
+            String validadeDias, Integer versao, List<ItemRequest> itens, String desconto, String formaPagamento) {
+        this(idLocal, clienteId, descricao, percentualInstalacao, validadeDias, versao, itens, desconto, formaPagamento,
+                null);
+    }
+
+    /**
+     * Sem desconto nem forma de pagamento. Nesses dois campos (HU-30), nulo mantém o valor gravado (no cadastro, zero e
+     * nenhuma forma) e texto vazio na forma de pagamento a apaga.
+     */
+    public OrcamentoRequest(String idLocal, Long clienteId, String descricao, String percentualInstalacao,
+            String validadeDias, Integer versao, List<ItemRequest> itens) {
+        this(idLocal, clienteId, descricao, percentualInstalacao, validadeDias, versao, itens, null, null, null);
+    }
 
     /**
      * Item de vidro ou de esquadria. O {@code id} identifica um item já gravado; sem ele, o item é novo. Sem {@code tipo}

@@ -24,6 +24,9 @@ public class MaterialMapper implements IGenericMapper<MaterialModel, MaterialDTO
         dto.setEmUso(emUso);
         dto.setEspessuraMm(model.getEspessuraMm());
         dto.setTemperado(model.isTemperado());
+        dto.setFornecedorId(model.getFornecedorId());
+        dto.setFornecedorNome(model.getFornecedorNome());
+        dto.setFornecedorAtivo(model.getFornecedorAtivo());
         return dto;
     }
 
@@ -44,6 +47,7 @@ public class MaterialMapper implements IGenericMapper<MaterialModel, MaterialDTO
         m.setPreco(MaterialValidation.lerPreco(req.preco()));
         m.setEspessuraMm(req.espessuraMm());
         m.setTemperado(Boolean.TRUE.equals(req.temperado()));
+        m.setFornecedorId(req.fornecedorId());
     }
 
     @Override

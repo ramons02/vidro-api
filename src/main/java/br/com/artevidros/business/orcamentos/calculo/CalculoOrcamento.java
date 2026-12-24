@@ -19,9 +19,26 @@ public final class CalculoOrcamento {
 
     /**
      * Soma as áreas e os valores dos itens (já arredondados), calcula a instalação sobre o valor dos itens e soma o
-     * total sem novo arredondamento.
+     * total sem novo arredondamento, menos o desconto (se houver).
      */
     public static ResultadoOrcamento calcular(List<ItemCalculado> itens, BigDecimal percentualInstalacao) {
+        return calcular(itens, percentualInstalacao, null);
+    }
+
+    /** {@code valorItens + valorInstalacao - desconto}, em escala 2; desconto nulo vale zero (HU-30). */
+    public static BigDecimal total(BigDecimal valorItens, BigDecimal valorInstalacao, BigDecimal desconto) {
+        BigDecimal bruto = valorItens.add(valorInstalacao);
+        return desconto == null ? bruto : bruto.subtract(desconto);
+    }
+
+    /** Desconto de 0 até {@code valorItens + valorInstalacao}, com no máximo 2 casas (HU-30, FR-007). */
+    public static boolean descontoValido(BigDecimal desconto, BigDecimal valorItens, BigDecimal valorInstalacao) {
+        return desconto != null && desconto.signum() >= 0 && desconto.scale() <= 2
+                && desconto.compareTo(valorItens.add(valorInstalacao)) <= 0;
+    }
+
+    public static ResultadoOrcamento calcular(List<ItemCalculado> itens, BigDecimal percentualInstalacao,
+            BigDecimal desconto) {
         BigDecimal area = Arredondamento.area4(BigDecimal.ZERO);
         BigDecimal valores = Arredondamento.dinheiro2(BigDecimal.ZERO);
         for (ItemCalculado item : itens) {
@@ -30,6 +47,6 @@ public final class CalculoOrcamento {
         }
         BigDecimal instalacao = instalacao(valores, percentualInstalacao);
         return new ResultadoOrcamento(area, Arredondamento.dinheiro2(area), valores, instalacao,
-                valores.add(instalacao));
+                total(valores, instalacao, desconto));
     }
 }

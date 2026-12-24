@@ -56,6 +56,7 @@ public class SecurityConfig {
                                 "/api/auth/redefinir-senha", "/api/auth/redefinir-senha/validar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/publico/propostas/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/publico/projeto-3d/*", "/api/publico/projeto-3d/*/foto").permitAll()
                         .requestMatchers("/api/auth/sair", "/api/auth/trocar-senha").authenticated()
                         .anyRequest().hasRole("ADMIN"))
                 .exceptionHandling(e -> e

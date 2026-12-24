@@ -33,7 +33,8 @@ class EnviarPropostaTest extends PropostaTesteBase {
         assertThat(e.get("linkPublico").asString()).isEqualTo(BASE_PUBLICA + "/api/publico/propostas/" + token);
         String esperado = "Olá, Maria! Segue a proposta #0001 da Arte Vidros, no valor de R$ 2.915,66, válida até "
                 + ate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ": " + e.get("linkPublico").asString();
-        assertThat(e.get("mensagem").asString()).isEqualTo(esperado);
+        // HU-28: o link 3D vai em outra linha, depois do link do PDF
+        assertThat(e.get("mensagem").asString()).startsWith(esperado + "\nVeja em 3D: " + BASE_PUBLICA + "/3d/");
         assertThat(e.get("urlWhatsapp").asString()).startsWith("https://wa.me/" + TELEFONE_E164 + "?text=Ol%C3%A1%2C%20Maria");
     }
 
@@ -61,7 +62,7 @@ class EnviarPropostaTest extends PropostaTesteBase {
         assertThat(((Number) pdf.get("versao")).intValue()).isEqualTo(1);
         assertThat((Boolean) pdf.get("assinada")).isFalse();
         assertThat(pdf.get("caminho").toString()).isEqualTo("propostas/" + id + "/proposta-0001-v1.pdf");
-        byte[] bytes = Files.readAllBytes(arquivoDoPdf(id));
+        byte[] bytes = conteudoDoPdf(id);
         assertThat(new String(bytes, 0, 5)).isEqualTo("%PDF-");
         assertThat(pdf.get("hash_sha256").toString().trim()).isEqualTo(sha256(bytes));
         assertThat(((Number) pdf.get("tamanho_bytes")).longValue()).isEqualTo(bytes.length);
@@ -90,6 +91,6 @@ class EnviarPropostaTest extends PropostaTesteBase {
         assertThat(status(r)).isEqualTo(200);
         assertThat(r.getResponse().getContentType()).isEqualTo("application/pdf");
         assertThat(r.getResponse().getHeader("Content-Disposition")).isEqualTo("inline; filename=\"proposta-0001.pdf\"");
-        assertThat(r.getResponse().getContentAsByteArray()).isEqualTo(Files.readAllBytes(arquivoDoPdf(id)));
+        assertThat(r.getResponse().getContentAsByteArray()).isEqualTo(conteudoDoPdf(id));
     }
 }

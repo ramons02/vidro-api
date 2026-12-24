@@ -50,7 +50,7 @@ class PreCondicoesEnvioTest extends PropostaTesteBase {
     @Test
     void clienteSemTelefoneERecusado() throws Exception {
         long id = orcamentoMisto();
-        jdbc.update("UPDATE clientes SET telefone = NULL WHERE id = ?", clienteId);
+        jdbc.update("UPDATE clientes SET telefone_cif = NULL, telefone_idx = NULL WHERE id = ?", clienteId);
         esperaRecusa(id, 422, "O cliente não tem telefone cadastrado.");
         continuaRascunhoSemCongelar(id);
     }
@@ -58,7 +58,7 @@ class PreCondicoesEnvioTest extends PropostaTesteBase {
     @Test
     void clienteInativoVemAntesDoTelefone() throws Exception {
         long id = orcamentoMisto();
-        jdbc.update("UPDATE clientes SET telefone = NULL, ativo = false WHERE id = ?", clienteId);
+        jdbc.update("UPDATE clientes SET telefone_cif = NULL, telefone_idx = NULL, ativo = false WHERE id = ?", clienteId);
         esperaRecusa(id, 422, "Cliente inativo. Escolha outro cliente ou reative o cadastro.");
     }
 

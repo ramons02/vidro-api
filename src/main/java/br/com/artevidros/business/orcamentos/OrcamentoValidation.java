@@ -23,7 +23,10 @@ public class OrcamentoValidation implements IOrcamentoValidation {
     static final String MSG_ALTURA = "Informe a altura.";
     static final String MSG_QUANTIDADE = "Informe a quantidade.";
     static final String MSG_TIPO = "Tipo de item inválido.";
+    static final String MSG_DESCONTO = "O desconto deve ficar entre R$ 0,00 e o valor do orçamento.";
+    static final String MSG_PAGAMENTO = "Escolha uma forma de pagamento válida.";
 
+    private static final Pattern DESCONTO = Pattern.compile("[0-9]{1,12}(\\.[0-9]{1,2})?");
     private static final Pattern PERCENTUAL = Pattern.compile("[0-9]{1,3}(\\.[0-9]{1,2})?");
     private static final Pattern MEDIDA = Pattern.compile("[0-9]{1,5}(\\.[0-9]{1,6})?");
     private static final Pattern INTEIRO = Pattern.compile("[0-9]{1,4}");
@@ -45,6 +48,13 @@ public class OrcamentoValidation implements IOrcamentoValidation {
         }
         if (req.validadeDias() != null && lerValidade(req.validadeDias()) == null) {
             erros.add(new ErroCampo("validadeDias", MSG_VALIDADE));
+        }
+        if (req.desconto() != null && lerDesconto(req.desconto()) == null) {
+            erros.add(new ErroCampo("desconto", MSG_DESCONTO));
+        }
+        if (req.formaPagamento() != null && !req.formaPagamento().isBlank()
+                && FormaPagamento.ler(req.formaPagamento()) == null) {
+            erros.add(new ErroCampo("formaPagamento", MSG_PAGAMENTO));
         }
         if (salvamento && req.versao() == null) {
             erros.add(new ErroCampo("versao", MSG_VERSAO));
@@ -101,6 +111,14 @@ public class OrcamentoValidation implements IOrcamentoValidation {
         }
         BigDecimal v = new BigDecimal(texto.trim());
         return v.compareTo(new BigDecimal("100")) > 0 ? null : Arredondamento.dinheiro2(v);
+    }
+
+    /** Desconto em reais, não negativo e com até 2 casas, escala 2; nulo se inválido (a faixa superior é do serviço). */
+    public static BigDecimal lerDesconto(String texto) {
+        if (texto == null || !DESCONTO.matcher(texto.trim()).matches()) {
+            return null;
+        }
+        return Arredondamento.dinheiro2(new BigDecimal(texto.trim()));
     }
 
     /** Validade de 1 a 90 dias; nulo se inválida. */

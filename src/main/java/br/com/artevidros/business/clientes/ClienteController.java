@@ -4,6 +4,8 @@ import br.com.artevidros.core.controllers.GenericController;
 import br.com.artevidros.core.controllers.response.ApiResponse;
 import br.com.artevidros.core.services.IGenericService;
 import java.util.List;
+import java.util.Map;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,21 +35,41 @@ public class ClienteController extends GenericController<ClienteDTO> {
         return service;
     }
 
-    /** Rota herdada com o parâmetro {@code inativos}; a lista do contrato usa {@code busca} e {@code incluirDesativados}. */
+    /** Lista de todos os clientes, sem filtro. A busca com termo é por POST, para o termo não ir na URL (FR-006). */
     @Override
     @GetMapping(params = "inativos")
     public ResponseEntity<ApiResponse<List<ClienteDTO>>> listar(
             @RequestParam(value = "inativos", defaultValue = "false") boolean inativos) {
-        return buscar(null, inativos);
+        return lista(null, inativos);
     }
 
-    @GetMapping(params = {"!inativos"})
-    public ResponseEntity<ApiResponse<List<ClienteDTO>>> buscar(
-            @RequestParam(value = "busca", required = false) String busca,
+    @GetMapping(params = {"!inativos", "!busca"})
+    public ResponseEntity<ApiResponse<List<ClienteDTO>>> listarTodos(
             @RequestParam(value = "incluirDesativados", defaultValue = "false") boolean incluirDesativados) {
+        return lista(null, incluirDesativados);
+    }
+
+    /** A busca por GET foi substituída por {@code POST /api/clientes/busca}; responde 410 por uma versão (HU-32, D5). */
+    @GetMapping(params = "busca")
+    public ResponseEntity<ApiResponse<Void>> buscaAntiga() {
+        return ResponseEntity.status(HttpStatus.GONE).body(ApiResponse.erro("Use a busca por POST."));
+    }
+
+    @PostMapping("/busca")
+    public ResponseEntity<ApiResponse<List<ClienteDTO>>> buscar(@RequestBody BuscaClienteRequest req) {
+        return lista(req == null ? null : req.termo(), req != null && req.comDesativados());
+    }
+
+    private ResponseEntity<ApiResponse<List<ClienteDTO>>> lista(String busca, boolean incluirDesativados) {
         List<ClienteDTO> lista = service.buscar(busca, incluirDesativados);
         String mensagem = lista.isEmpty() ? "Nenhum cliente encontrado." : "Clientes listados.";
         return ResponseEntity.ok(new ApiResponse<>(true, mensagem, lista, null));
+    }
+
+    @GetMapping("/{id}/documento")
+    public ResponseEntity<ApiResponse<Map<String, String>>> documento(@PathVariable("id") Long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new ApiResponse<>(true, "Documento do cliente.", Map.of("documento", service.documento(id)), null));
     }
 
     @PostMapping

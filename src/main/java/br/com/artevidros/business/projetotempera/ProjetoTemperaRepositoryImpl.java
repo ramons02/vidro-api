@@ -1,5 +1,7 @@
 package br.com.artevidros.business.projetotempera;
 
+import static br.com.artevidros.business.fornecedores.NormalizacaoFornecedor.formatar;
+
 import br.com.artevidros.business.orcamentos.TipoItemOrcamento;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -31,12 +33,14 @@ public class ProjetoTemperaRepositoryImpl implements IProjetoTemperaRepository {
 
     private static final String SQL_FORNECEDOR_EXISTE = "SELECT count(*) = 3 FROM information_schema.columns"
             + " WHERE table_schema = current_schema() AND ((table_name = 'materiais' AND column_name = 'fornecedor_id')"
-            + " OR (table_name = 'fornecedores' AND column_name IN ('nome', 'whatsapp')))";
+            + " OR (table_name = 'fornecedores' AND column_name IN ('nome', 'whatsapp_cif')))";
 
     private final JdbcTemplate jdbc;
+    private final br.com.artevidros.core.seguranca.CifradorCampo cifrador;
 
-    public ProjetoTemperaRepositoryImpl(JdbcTemplate jdbc) {
+    public ProjetoTemperaRepositoryImpl(JdbcTemplate jdbc, br.com.artevidros.core.seguranca.CifradorCampo cifrador) {
         this.jdbc = jdbc;
+        this.cifrador = cifrador;
     }
 
     @Override
@@ -86,7 +90,7 @@ public class ProjetoTemperaRepositoryImpl implements IProjetoTemperaRepository {
                 diametroMm, observacao);
     }
 
-    /** O cadastro de fornecedores nasce em outra entrega; sem a tabela e a coluna, tudo fica sem fornecedor. */
+    /** Mantida por segurança: sem a tabela e a coluna de fornecedores (HU-21), tudo fica sem fornecedor. O WhatsApp sai formatado. */
     private boolean cadastroDeFornecedoresExiste() {
         return Boolean.TRUE.equals(jdbc.queryForObject(SQL_FORNECEDOR_EXISTE, Boolean.class));
     }
@@ -97,11 +101,11 @@ public class ProjetoTemperaRepositoryImpl implements IProjetoTemperaRepository {
             return Map.of();
         }
         Map<Long, FornecedorTempera> mapa = new HashMap<>();
-        jdbc.query("SELECT m.id AS material_id, f.id, f.nome, f.whatsapp FROM materiais m"
+        jdbc.query("SELECT m.id AS material_id, f.id, f.nome, f.whatsapp_cif FROM materiais m"
                 + " JOIN fornecedores f ON f.id = m.fornecedor_id WHERE m.id IN (" + marcas(materialIds.size()) + ")",
                 rs -> {
                     mapa.put(rs.getLong("material_id"),
-                            new FornecedorTempera(rs.getLong("id"), rs.getString("nome"), rs.getString("whatsapp")));
+                            new FornecedorTempera(rs.getLong("id"), rs.getString("nome"), formatar(cifrador.decifrar(rs.getString("whatsapp_cif")))));
                 }, new ArrayList<>(materialIds).toArray());
         return mapa;
     }
@@ -112,9 +116,9 @@ public class ProjetoTemperaRepositoryImpl implements IProjetoTemperaRepository {
             return Map.of();
         }
         Map<Long, FornecedorTempera> mapa = new HashMap<>();
-        jdbc.query("SELECT id, nome, whatsapp FROM fornecedores WHERE id IN (" + marcas(ids.size()) + ")", rs -> {
+        jdbc.query("SELECT id, nome, whatsapp_cif FROM fornecedores WHERE id IN (" + marcas(ids.size()) + ")", rs -> {
             mapa.put(rs.getLong("id"), new FornecedorTempera(rs.getLong("id"), rs.getString("nome"),
-                    rs.getString("whatsapp")));
+                    formatar(cifrador.decifrar(rs.getString("whatsapp_cif")))));
         }, new ArrayList<>(ids).toArray());
         return mapa;
     }

@@ -15,6 +15,13 @@ public final class MensagemWhatsapp {
                 + FormatoProposta.moeda(total) + ", válida até " + FormatoProposta.data(validoAte) + ": " + link;
     }
 
+    /** Como {@link #texto(String, String, BigDecimal, LocalDate, String)}, com o link 3D em outra linha (HU-28, FR-004). */
+    public static String texto(String nomeCliente, String numeroFormatado, BigDecimal total, LocalDate validoAte, String link,
+            String link3d) {
+        String base = texto(nomeCliente, numeroFormatado, total, validoAte, link);
+        return link3d == null || link3d.isBlank() ? base : base + "\nVeja em 3D: " + link3d;
+    }
+
     /** {@code https://wa.me/<telefone>?text=<mensagem codificada>}; espaço vira {@code %20}. */
     public static String url(String telefoneInternacional, String mensagem) {
         String codificada = URLEncoder.encode(mensagem, StandardCharsets.UTF_8).replace("+", "%20").replace("*", "%2A");
