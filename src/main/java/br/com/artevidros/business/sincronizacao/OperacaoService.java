@@ -77,7 +77,7 @@ public class OperacaoService implements IOperacaoService {
         Long clienteId = resolverCliente(base.clienteId(), op.clienteIdLocal());
         String idLocal = primeiroPreenchido(op.idLocal(), base.idLocal(), chave.toString());
         var r = orcamentos.criar(new OrcamentoRequest(idLocal, clienteId, base.descricao(), base.percentualInstalacao(),
-                base.validadeDias(), null, base.itens(), base.desconto(), base.formaPagamento()));
+                base.validadeDias(), null, base.itens(), base.desconto(), base.formaPagamento(), base.solicitarNf()));
         if (r.criado()) {
             orcamentos.registrarEdicao(r.orcamento().id(), conflitos.limitar(op.editadoEm(), relogio.agora()));
         }
@@ -102,7 +102,7 @@ public class OperacaoService implements IOperacaoService {
                     String.format(MSG_DESCARTADA, quando));
         }
         orcamentos.salvar(estado.id(), new OrcamentoRequest(null, clienteId, base.descricao(), base.percentualInstalacao(),
-                base.validadeDias(), estado.versao(), base.itens(), base.desconto(), base.formaPagamento()));
+                base.validadeDias(), estado.versao(), base.itens(), base.desconto(), base.formaPagamento(), base.solicitarNf()));
         orcamentos.registrarEdicao(estado.id(), conflitos.limitar(op.editadoEm(), agora));
         OrcamentoDTO o = orcamentos.buscarPorId(estado.id());
         if (decisao == ConflitoResolver.Decisao.APLICAR_COM_AVISO) {

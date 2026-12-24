@@ -28,6 +28,8 @@ public class OrcamentoModel extends BaseModel {
     private FormaPagamento formaPagamento;
     /** Só em orçamento Aprovado (HU-30); não altera valores. */
     private java.time.LocalDate dataConclusao;
+    /** Pedido de nota fiscal (HU-29); sempre verdadeiro para cliente com CNPJ. */
+    private boolean solicitarNf;
     private int versao;
     private OffsetDateTime atualizadoEm;
     /** Horário da última edição aceita (HU-22); decide o conflito entre aparelhos. */

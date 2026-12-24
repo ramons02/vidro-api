@@ -29,6 +29,9 @@ public interface IOrcamentoRepository {
     /** Grava ou apaga (nulo) a data de conclusão da obra; não mexe em valores nem na versão (HU-30). */
     void definirDataConclusao(long id, java.time.LocalDate data);
 
+    /** Grava a marcação de nota fiscal sem mexer em valores nem na versão (HU-29). */
+    void definirSolicitarNf(long id, boolean solicitar);
+
     /** Grava o horário da última edição aceita, sem mexer na versão (sincronização, HU-22). */
     void definirEditadoEm(long id, java.time.OffsetDateTime editadoEm);
 

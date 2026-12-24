@@ -38,6 +38,8 @@ public class OrcamentoService implements IOrcamentoService {
     static final String MSG_MATERIAL = "Material inativo. Escolha outro tipo de vidro.";
     static final String MSG_ITEM = "Item não pertence a este orçamento.";
     static final String MSG_SOMENTE_LEITURA = "Orçamento enviado não pode ser alterado.";
+    static final String MSG_NF_RECUSADO = "Orçamento recusado não pode ser alterado.";
+    static final String MSG_NF_PJ = "Para clientes PJ (CNPJ), a emissão de nota fiscal é obrigatória para MEI.";
     static final String MSG_CONCLUSAO_STATUS = "A data de conclusão só vale para orçamento aprovado.";
     static final String MSG_CONCLUSAO_DATA = "Informe uma data entre a aprovação e hoje.";
     private static final BigDecimal ZERO = new BigDecimal("0.00");
@@ -73,7 +75,7 @@ public class OrcamentoService implements IOrcamentoService {
         if (existente.isPresent()) {
             return new ResultadoCriacao(dto(existente.get()), false);
         }
-        exigirClienteAtivo(req.clienteId());
+        ClienteModel cliente = exigirClienteAtivo(req.clienteId());
         List<OrcamentoRequest.ItemRequest> pedidos = exigirItens(req);
         List<OrcamentoItemModel> itens = montarItens(pedidos, Map.of(), null);
 
@@ -85,6 +87,7 @@ public class OrcamentoService implements IOrcamentoService {
         o.setValidadeDias(validade(req));
         o.setDesconto(req.desconto() == null ? ZERO : OrcamentoValidation.lerDesconto(req.desconto()));
         o.setFormaPagamento(FormaPagamento.ler(req.formaPagamento()));
+        o.setSolicitarNf(ehCnpj(cliente) || (req.solicitarNf() == null || req.solicitarNf()));
         aplicarTotais(o, itens);
         Optional<Long> id = repository.inserir(o);
         if (id.isEmpty()) {
@@ -114,9 +117,9 @@ public class OrcamentoService implements IOrcamentoService {
         if (req.versao() != o.getVersao()) {
             throw new HttpException(HttpStatus.CONFLICT, MSG_CONFLITO, dto(o));
         }
-        if (!java.util.Objects.equals(req.clienteId(), o.getClienteId())) {
-            exigirClienteAtivo(req.clienteId());
-        }
+        boolean trocouCliente = !java.util.Objects.equals(req.clienteId(), o.getClienteId());
+        ClienteModel cliente = trocouCliente ? exigirClienteAtivo(req.clienteId())
+                : clientes.buscarPorId(o.getClienteId()).orElse(null);
         List<OrcamentoRequest.ItemRequest> pedidos = exigirItens(req);
         List<OrcamentoItemModel> atuais = repository.itensAtivos(id);
         Map<Long, OrcamentoItemModel> porId = new HashMap<>();
@@ -133,6 +136,9 @@ public class OrcamentoService implements IOrcamentoService {
         if (req.formaPagamento() != null) {
             o.setFormaPagamento(FormaPagamento.ler(req.formaPagamento()));
         }
+        // HU-29: escolha explícita vale; sem ela, trocar o cliente marca; CNPJ fica sempre marcado
+        boolean solicitar = req.solicitarNf() != null ? req.solicitarNf() : (trocouCliente || o.isSolicitarNf());
+        o.setSolicitarNf(solicitar || ehCnpj(cliente));
         aplicarTotais(o, itens);
         repository.atualizar(o);
 
@@ -150,6 +156,29 @@ public class OrcamentoService implements IOrcamentoService {
             }
         }
         return dto(repository.buscarPorId(id).orElseThrow());
+    }
+
+    @Override
+    @Transactional
+    public OrcamentoDTO definirSolicitarNf(Long id, Boolean solicitar) {
+        OrcamentoModel o = repository.buscarPorIdTravando(id).orElseThrow(OrcamentoService::naoEncontrado);
+        if (solicitar == null) {
+            throw new CamposInvalidosException("Informe se a nota fiscal será solicitada.",
+                    List.of(new ErroCampo("solicitarNf", "Informe se a nota fiscal será solicitada.")));
+        }
+        if (o.getStatus() == StatusOrcamento.RECUSADO) {
+            throw new HttpException(HttpStatus.CONFLICT, MSG_NF_RECUSADO);
+        }
+        if (!solicitar && ehCnpj(clientes.buscarPorId(o.getClienteId()).orElse(null))) {
+            throw new NegocioException(MSG_NF_PJ);
+        }
+        repository.definirSolicitarNf(id, solicitar);
+        return dto(repository.buscarPorId(id).orElseThrow());
+    }
+
+    private static boolean ehCnpj(ClienteModel c) {
+        return c != null && br.com.artevidros.business.clientes.DocumentoFiscal.CNPJ
+                .equals(br.com.artevidros.business.clientes.DocumentoFiscal.tipo(c.getDocumento()));
     }
 
     @Override
@@ -239,11 +268,12 @@ public class OrcamentoService implements IOrcamentoService {
         return mapper.toDto(o, itens);
     }
 
-    private void exigirClienteAtivo(Long clienteId) {
+    private ClienteModel exigirClienteAtivo(Long clienteId) {
         Optional<ClienteModel> c = clienteId == null ? Optional.empty() : clientes.buscarPorId(clienteId);
         if (c.isEmpty() || !c.get().isAtivo()) {
             throw new NegocioException(MSG_CLIENTE);
         }
+        return c.get();
     }
 
     private static List<OrcamentoRequest.ItemRequest> exigirItens(OrcamentoRequest req) {
