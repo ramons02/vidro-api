@@ -190,7 +190,7 @@ public class PropostaService implements IPropostaService {
         return new OrcamentoDTO(o.id(), o.idLocal(), o.numero(), o.numeroFormatado(), o.clienteId(), o.clienteNome(),
                 o.descricao(), StatusOrcamento.ENVIADO, o.percentualInstalacao(), o.validadeDias(), o.areaTotalM2(), o.valorItens(),
                 o.valorInstalacao(), o.valorTotal(), o.versao(), o.atualizadoEm(), o.congeladoEm(), enviadoEm, validoAte,
-                o.desconto(), o.formaPagamento(), o.dataConclusao(), o.itens());
+                o.desconto(), o.formaPagamento(), o.dataConclusao(), o.solicitarNf(), o.itens());
     }
 
     private void exigirItensComValor(OrcamentoDTO o) {

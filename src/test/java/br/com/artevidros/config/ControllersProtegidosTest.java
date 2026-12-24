@@ -32,4 +32,14 @@ class ControllersProtegidosTest {
 
         assertThat(esquecidos).as("controllers sem @PreAuthorize").isEmpty();
     }
+
+    /** HU-29: a rota do resumo fiscal (dado pessoal) exige o perfil de Administrador e não é pública. */
+    @Test
+    void resumoFiscalExigeAdministrador() {
+        PreAuthorize regra = br.com.artevidros.business.resumofiscal.ResumoFiscalController.class
+                .getAnnotation(PreAuthorize.class);
+        assertThat(regra).isNotNull();
+        assertThat(regra.value()).isEqualTo("hasRole('ADMIN')");
+        assertThat(PUBLICOS).doesNotContain("ResumoFiscalController");
+    }
 }

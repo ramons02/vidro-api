@@ -46,6 +46,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.erro(e.getMessage(), e.getErros()));
     }
 
+    @ExceptionHandler(RegraComCamposException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRegraComCampos(RegraComCamposException e) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(ApiResponse.erro(e.getMessage(), e.getErros()));
+    }
+
     @ExceptionHandler(HttpException.class)
     public ResponseEntity<ApiResponse<Object>> handleHttp(HttpException e) {
         return ResponseEntity.status(e.getStatus())

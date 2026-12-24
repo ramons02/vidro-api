@@ -18,6 +18,12 @@ public interface IOrcamentoService {
      */
     OrcamentoDTO definirConclusao(Long id, String dataConclusao);
 
+    /**
+     * Marca ou desmarca o pedido de nota fiscal (HU-29) em qualquer situação menos Recusado, sem alterar valores.
+     * Cliente com CNPJ não pode ser desmarcado.
+     */
+    OrcamentoDTO definirSolicitarNf(Long id, Boolean solicitar);
+
     /** Rascunho com o horário da última edição aceita, como a base de sincronização o leva ao aparelho. */
     record RascunhoSincronizado(OrcamentoDTO orcamento, java.time.OffsetDateTime editadoEm) {}
 
