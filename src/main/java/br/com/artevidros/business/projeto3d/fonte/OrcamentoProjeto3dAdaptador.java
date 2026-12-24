@@ -28,4 +28,10 @@ public class OrcamentoProjeto3dAdaptador implements OrcamentoProjeto3dConsulta {
                             rs.getBigDecimal("largura_cm"), rs.getBigDecimal("altura_cm"), rs.getInt("quantidade"));
                 }, orcamentoId);
     }
+
+    @Override
+    public List<Long> idsDosItens(long orcamentoId) {
+        return jdbc.query("SELECT id FROM orcamento_itens WHERE orcamento_id = ? AND ativo ORDER BY posicao, id",
+                (rs, n) -> rs.getLong(1), orcamentoId);
+    }
 }

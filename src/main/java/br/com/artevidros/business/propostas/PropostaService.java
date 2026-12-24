@@ -107,8 +107,9 @@ public class PropostaService implements IPropostaService {
         }
         PropostaLinkModel link = repository.linkDoOrcamento(orcamentoId).orElseThrow();
         String endereco = urlPublica + "/api/publico/propostas/" + link.getToken();
+        String link3d = projeto3d.urlParaEnvio(orcamentoId, usuarioLogado()).orElse(null);
         String mensagem = MensagemWhatsapp.texto(o.clienteNome(), o.numeroFormatado(), new BigDecimal(o.valorTotal()),
-                o.validoAte(), endereco);
+                o.validoAte(), endereco, link3d);
         return new EnvioDTO(o.status(), o.enviadoEm(), o.validoAte(), endereco, mensagem,
                 MensagemWhatsapp.url(telefone, mensagem));
     }

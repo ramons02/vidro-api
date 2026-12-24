@@ -33,7 +33,8 @@ class EnviarPropostaTest extends PropostaTesteBase {
         assertThat(e.get("linkPublico").asString()).isEqualTo(BASE_PUBLICA + "/api/publico/propostas/" + token);
         String esperado = "Olá, Maria! Segue a proposta #0001 da Arte Vidros, no valor de R$ 2.915,66, válida até "
                 + ate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ": " + e.get("linkPublico").asString();
-        assertThat(e.get("mensagem").asString()).isEqualTo(esperado);
+        // HU-28: o link 3D vai em outra linha, depois do link do PDF
+        assertThat(e.get("mensagem").asString()).startsWith(esperado + "\nVeja em 3D: " + BASE_PUBLICA + "/3d/");
         assertThat(e.get("urlWhatsapp").asString()).startsWith("https://wa.me/" + TELEFONE_E164 + "?text=Ol%C3%A1%2C%20Maria");
     }
 

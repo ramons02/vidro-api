@@ -8,4 +8,7 @@ public interface OrcamentoProjeto3dConsulta {
 
     /** Itens ativos na ordem de posição. */
     List<ItemProjeto3dDTO> itens(long orcamentoId);
+
+    /** Ids dos itens ativos, na mesma ordem de {@link #itens(long)}. */
+    List<Long> idsDosItens(long orcamentoId);
 }
