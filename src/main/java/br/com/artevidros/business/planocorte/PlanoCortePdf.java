@@ -1,22 +1,23 @@
 package br.com.artevidros.business.planocorte;
 
+import br.com.artevidros.core.pdf.EmpresaPdf;
+import br.com.artevidros.core.pdf.FonteEmpresaPdf;
+import br.com.artevidros.core.pdf.LayoutPdf;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
-import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,8 +26,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class PlanoCortePdf {
-    private static final String SLOGAN = "Tudo em vidros em um só lugar";
-    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     private static final Color INDIGO = new Color(0x10, 0x00, 0x72);
@@ -45,43 +45,29 @@ public class PlanoCortePdf {
 
     private final PDFont normal = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private final PDFont negrito = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+    private final FonteEmpresaPdf fonte;
+
+    /** Sem cadastro da vidraçaria: cabeçalho só com o nome padrão (testes e uso avulso). */
+    public PlanoCortePdf() {
+        this(FonteEmpresaPdf.padrao());
+    }
+
+    @Autowired
+    public PlanoCortePdf(FonteEmpresaPdf fonte) {
+        this.fonte = fonte;
+    }
 
     public byte[] gerar(PlanoCorteDTO plano) throws IOException {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
-            Folha folha = new Folha(doc, logo(doc), plano);
+            EmpresaPdf empresa = fonte.empresa();
+            Folha folha = new Folha(doc, empresa, plano);
             folha.cabecalho();
             folha.folgas();
             folha.grupos();
             folha.fechar();
-            rodapes(doc, plano);
+            LayoutPdf.rodapes(doc, empresa, MARGEM, "Orçamento " + plano.numero());
             doc.save(saida);
             return saida.toByteArray();
-        }
-    }
-
-    private static PDImageXObject logo(PDDocument doc) throws IOException {
-        try (InputStream in = PlanoCortePdf.class.getResourceAsStream("/pdf/logo.png")) {
-            if (in == null) {
-                throw new IOException("Logo não encontrada.");
-            }
-            return PDImageXObject.createFromByteArray(doc, in.readAllBytes(), "logo");
-        }
-    }
-
-    private void rodapes(PDDocument doc, PlanoCorteDTO p) throws IOException {
-        int total = doc.getNumberOfPages();
-        for (int i = 0; i < total; i++) {
-            try (PDPageContentStream cs = new PDPageContentStream(doc, doc.getPage(i),
-                    PDPageContentStream.AppendMode.APPEND, true)) {
-                cs.setStrokingColor(CIANO);
-                cs.setLineWidth(1.5f);
-                cs.moveTo(MARGEM, 48);
-                cs.lineTo(DIREITA, 48);
-                cs.stroke();
-                texto(cs, normal, 8, CINZA, MARGEM, 34, "Arte Vidros - " + SLOGAN);
-                direita(cs, normal, 8, CINZA, DIREITA, 34,
-                        "Orçamento " + p.numero() + " - página " + (i + 1) + " de " + total);
-            }
         }
     }
 
@@ -146,22 +132,20 @@ public class PlanoCortePdf {
     /** Estado do desenho: página atual, cursor vertical e fluxo de conteúdo. */
     private final class Folha {
         private final PDDocument doc;
-        private final PDImageXObject logo;
+        private final EmpresaPdf empresa;
         private final PlanoCorteDTO plano;
         private PDPageContentStream cs;
         private float y;
 
-        Folha(PDDocument doc, PDImageXObject logo, PlanoCorteDTO plano) {
+        Folha(PDDocument doc, EmpresaPdf empresa, PlanoCorteDTO plano) {
             this.doc = doc;
-            this.logo = logo;
+            this.empresa = empresa;
             this.plano = plano;
         }
 
         private void novaPagina() throws IOException {
             fechar();
-            PDPage pagina = new PDPage(PDRectangle.A4);
-            doc.addPage(pagina);
-            cs = new PDPageContentStream(doc, pagina);
+            cs = LayoutPdf.abrir(doc, LayoutPdf.novaPagina(doc));
         }
 
         void fechar() throws IOException {
@@ -173,18 +157,8 @@ public class PlanoCortePdf {
 
         void cabecalho() throws IOException {
             novaPagina();
-            cs.drawImage(logo, MARGEM, ALTURA - MARGEM - 46, 46, 46);
-            texto(cs, negrito, 20, INDIGO, MARGEM + 58, ALTURA - MARGEM - 20, "Arte Vidros");
-            texto(cs, normal, 9, CIANO, MARGEM + 58, ALTURA - MARGEM - 36, SLOGAN);
-            direita(cs, negrito, 14, INDIGO, DIREITA, ALTURA - MARGEM - 18, "Plano de corte");
-            direita(cs, normal, 9, CINZA, DIREITA, ALTURA - MARGEM - 33, "Orçamento " + plano.numero());
-            direita(cs, normal, 9, CINZA, DIREITA, ALTURA - MARGEM - 45, "Emitido em " + LocalDate.now(FUSO).format(DATA));
-            y = ALTURA - MARGEM - 70;
-            cs.setStrokingColor(INDIGO);
-            cs.setLineWidth(2f);
-            cs.moveTo(MARGEM, y);
-            cs.lineTo(DIREITA, y);
-            cs.stroke();
+            y = LayoutPdf.cabecalho(doc, cs, empresa, MARGEM, "Plano de corte", "Orçamento " + plano.numero(),
+                    "Emitido em " + LocalDate.now(FUSO).format(DATA));
             y -= 24;
             texto(cs, negrito, 9, CIANO, MARGEM, y, "CLIENTE");
             y -= 14;
