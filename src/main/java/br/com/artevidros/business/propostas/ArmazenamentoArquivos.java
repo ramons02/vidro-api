@@ -39,6 +39,15 @@ public class ArmazenamentoArquivos {
         return Files.isRegularFile(origem) ? Optional.of(Files.readAllBytes(origem)) : Optional.empty();
     }
 
+    public boolean existe(String caminho) {
+        return Files.isRegularFile(resolver(caminho));
+    }
+
+    /** Apaga o arquivo; sem erro se ele já não existe. */
+    public void excluir(String caminho) throws IOException {
+        Files.deleteIfExists(resolver(caminho));
+    }
+
     public static String sha256(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));

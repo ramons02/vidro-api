@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Única rota pública do projeto 3D (HU-28): o cliente abre o QR Code sem login. Sem {@code @PreAuthorize} de propósito
+ * Rotas públicas do projeto 3D (duas leituras) (HU-28): o cliente abre o link ou o QR Code sem login, e vê a foto do local quando houver posição salva. Sem {@code @PreAuthorize} de propósito
  * (listado em PUBLICOS no ControllersProtegidosTest). Token inexistente, desativado ou malformado recebe sempre o mesmo
  * 404, e o token não é registrado em log. Nada de cookie, cache ou indexação.
  */
@@ -31,6 +31,15 @@ public class Projeto3dPublicoController {
     public ResponseEntity<ApiResponse<Projeto3dPublicoDTO>> projeto(@PathVariable("token") String token) {
         return service.publico(token)
                 .map(d -> resposta(HttpStatus.OK, new ApiResponse<>(true, "Projeto 3D.", d, null)))
+                .orElseGet(() -> resposta(HttpStatus.NOT_FOUND, ApiResponse.erro(MSG_INVALIDO)));
+    }
+
+    @GetMapping("/{token}/foto")
+    public ResponseEntity<?> foto(@PathVariable("token") String token) {
+        return service.fotoPublica(token)
+                .<ResponseEntity<?>>map(f -> ResponseEntity.ok().contentType(MediaType.parseMediaType(f.tipo()))
+                        .header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Robots-Tag", "noindex")
+                        .header("Referrer-Policy", "no-referrer").body(f.bytes()))
                 .orElseGet(() -> resposta(HttpStatus.NOT_FOUND, ApiResponse.erro(MSG_INVALIDO)));
     }
 

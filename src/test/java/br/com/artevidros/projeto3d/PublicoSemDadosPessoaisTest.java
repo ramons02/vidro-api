@@ -19,7 +19,7 @@ class PublicoSemDadosPessoaisTest extends Projeto3dTesteBase {
                 "maria@exemplo.com.br", "Rua das Flores", "Belo Horizonte", "R$", "Box de banheiro", "#0001", "0001");
 
         JsonNode dados = json.readTree(bruto).get("dados");
-        assertThat(nomes(dados)).containsExactlyInAnyOrder("empresa", "itens");
+        assertThat(nomes(dados)).containsExactlyInAnyOrder("empresa", "itens", "ambiente");
         for (JsonNode item : dados.get("itens")) {
             assertThat(nomes(item)).containsExactlyInAnyOrder("tipo", "rotulo", "folhas", "corPerfil", "vidro", "larguraCm",
                     "alturaCm", "quantidade");

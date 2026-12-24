@@ -30,17 +30,28 @@ class RotasPublicasTest extends Projeto3dTesteBase {
         assertThat(semLogin(delete("/api/publico/projeto-3d/" + t))).isEqualTo(401);
         assertThat(semLogin(get("/api/publico/projeto-3d/" + t + "/x"))).isEqualTo(401);
         assertThat(semLogin(get("/api/publico/projeto-3d"))).isEqualTo(401);
+        assertThat(semLogin(post("/api/publico/projeto-3d/" + t + "/foto"))).isEqualTo(401);
+        assertThat(semLogin(delete("/api/publico/projeto-3d/" + t + "/foto"))).isEqualTo(401);
+        assertThat(semLogin(get("/api/publico/projeto-3d/" + t + "/foto/x"))).isEqualTo(401);
+    }
+
+    @Test
+    void getDaFotoPublicaAbreSemSessaoE404UniformeComTokenInvalido() throws Exception {
+        assertThat(semLogin(get("/api/publico/projeto-3d/" + "A".repeat(43) + "/foto"))).isEqualTo(404);
     }
 
     @Test
     void rotasAdministrativasExigemSessaoDeAdministrador() throws Exception {
         long id = orcamentoMisto();
-        String base = "/api/projeto-3d/orcamento/" + id;
+        String base = "/api/orcamentos/" + id + "/projeto-3d";
         assertThat(semLogin(get(base))).isEqualTo(401);
         assertThat(semLogin(post(base + "/link"))).isEqualTo(401);
         assertThat(semLogin(get(base + "/qrcode"))).isEqualTo(401);
         assertThat(semLogin(post(base + "/desativar"))).isEqualTo(401);
         assertThat(semLogin(post(base + "/renovar"))).isEqualTo(401);
+        assertThat(semLogin(get(base + "/foto"))).isEqualTo(401);
+        assertThat(semLogin(delete(base + "/foto"))).isEqualTo(401);
+        assertThat(semLogin(put(base + "/posicao"))).isEqualTo(401);
 
         String restrito = tokenRestrito();
         assertThat(mvc.perform(get(base).header("Authorization", "Bearer " + restrito)).andReturn().getResponse().getStatus())

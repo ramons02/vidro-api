@@ -16,6 +16,7 @@ import br.com.artevidros.business.projeto3d.Projeto3dService;
 import br.com.artevidros.business.projeto3d.QrCodeService;
 import br.com.artevidros.business.projeto3d.TokenGerador;
 import br.com.artevidros.business.projeto3d.fonte.OrcamentoProjeto3dConsulta;
+import br.com.artevidros.business.propostas.ArmazenamentoArquivos;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class QrCodeParaPropostaFalhaTest {
     private final QrCodeService qr = mock(QrCodeService.class);
     private final Projeto3dService service = new Projeto3dService(repo, mock(IOrcamentoRepository.class),
             mock(OrcamentoProjeto3dConsulta.class), new TokenGerador(), qr, new EmpresaProperties("Arte Vidros", ""),
-            "https://app.exemplo.com.br");
+            mock(ArmazenamentoArquivos.class), "https://app.exemplo.com.br");
 
     private static Projeto3dLinkModel vigente() {
         Projeto3dLinkModel m = new Projeto3dLinkModel();
