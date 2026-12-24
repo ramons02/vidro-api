@@ -25,15 +25,16 @@ class MigracaoFornecedoresTest extends FornecedorTesteBase {
 
     @Test
     void restricoesDeCategoriaPrazoEContato() {
-        long id = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone) VALUES ('F', '3133334444') RETURNING id",
-                Long.class);
+        long id = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone_cif) VALUES ('F', ?) RETURNING id",
+                Long.class, cif("3133334444"));
         assertThatThrownBy(() -> jdbc.update("INSERT INTO fornecedor_categorias VALUES (?, 'MADEIRA')", id))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO fornecedores (nome, telefone, prazo_medio_dias)"
-                + " VALUES ('G', '3133334444', 366)")).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO fornecedores (nome, telefone, prazo_medio_dias)"
-                + " VALUES ('H', '3133334444', -1)")).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO fornecedores (nome, telefone) VALUES ('  ', '3133334444')"))
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO fornecedores (nome, telefone_cif, prazo_medio_dias)"
+                + " VALUES ('G', ?, 366)", cif("3133334444"))).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO fornecedores (nome, telefone_cif, prazo_medio_dias)"
+                + " VALUES ('H', ?, -1)", cif("3133334444"))).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO fornecedores (nome, telefone_cif) VALUES ('  ', ?)",
+                cif("3133334444")))
                 .isInstanceOf(DataIntegrityViolationException.class);
         jdbc.update("INSERT INTO fornecedor_categorias VALUES (?, 'VIDRO')", id);
         assertThatThrownBy(() -> jdbc.update("INSERT INTO fornecedor_categorias VALUES (?, 'VIDRO')", id))

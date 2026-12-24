@@ -60,10 +60,8 @@ class FornecedorValidacaoTest extends FornecedorTesteBase {
     }
 
     @Test
-    void bancoRecusaDadoForaDoPadraoMesmoSemPassarPelaApi() {
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO fornecedores (nome, whatsapp) VALUES ('X', '(31) 9')"))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    void bancoRecusaFornecedorSemContatoMesmoSemPassarPelaApi() {
+        // o formato do telefone é validado pela aplicação (a coluna só guarda o valor cifrado); a CHECK de contato fica
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
                 "INSERT INTO fornecedores (nome) VALUES ('Sem contato')"))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);

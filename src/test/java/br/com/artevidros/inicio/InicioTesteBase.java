@@ -19,17 +19,17 @@ public abstract class InicioTesteBase extends AgendamentoTesteBase {
     }
 
     protected long usuarioId() {
-        return jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", Long.class, DONO);
+        return idDoUsuario(DONO);
     }
 
     /** Insere um orçamento sem passar pelo fluxo; {@code decididoEm} só vale para Aprovado e Recusado (texto com fuso). */
     protected long orc(String status, String valor, String decididoEm, String atualizadoEm) {
         boolean decidido = status.equals("APROVADO") || status.equals("RECUSADO");
         boolean congelado = !status.equals("RASCUNHO");
-        return jdbc.queryForObject("INSERT INTO orcamentos (id_local, cliente_id, descricao, status, valor_total, decidido_em,"
+        return jdbc.queryForObject("INSERT INTO orcamentos (id_local, cliente_id, descricao_cif, status, valor_total, decidido_em,"
                 + " decidido_por, congelado_em, enviado_em, valido_ate, atualizado_em) VALUES (?, ?, ?, ?, ?::numeric, ?::timestamptz, ?,"
                 + " CASE WHEN ? THEN now() END, CASE WHEN ? THEN now() END, CASE WHEN ? THEN current_date + 15 END, COALESCE(?::timestamptz, now())) RETURNING id", Long.class, UUID.randomUUID(),
-                clienteId, "Obra " + status, status, valor, decidido ? decididoEm : null, decidido ? usuarioId() : null,
+                clienteId, cif("Obra " + status), status, valor, decidido ? decididoEm : null, decidido ? usuarioId() : null,
                 congelado, congelado, congelado, atualizadoEm);
     }
 

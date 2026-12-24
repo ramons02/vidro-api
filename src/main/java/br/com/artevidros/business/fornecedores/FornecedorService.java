@@ -86,7 +86,9 @@ public class FornecedorService extends GenericService<FornecedorModel, Fornecedo
             exigirNomeLivre(m.getNome(), id, MSG_NOME_REPETIDO);
         }
         executarComTratamentoDuplicidade(() -> repository.atualizar(m));
-        return toDTO(buscarOuNaoEncontrado(id));
+        FornecedorDTO dto = toDTO(buscarOuNaoEncontrado(id));
+        dto.setDocumentosJaEmitidos(repository.contarDocumentosEmitidos(id));
+        return dto;
     }
 
     @Override

@@ -93,7 +93,8 @@ class DadosFiscaisClienteTest extends ClienteTesteBase {
 
     @Test
     void clienteAntigoSemOsCamposContinuaValidoEEditavel() throws Exception {
-        jdbc.update("INSERT INTO clientes (nome, nome_busca, telefone, endereco, cidade) VALUES ('Antigo', 'antigo', '31988221010', 'Rua A', 'BH')");
+        jdbc.update("INSERT INTO clientes (nome_cif, telefone_cif, endereco_cif, cidade) VALUES (?, ?, ?, 'BH')",
+                cif("Antigo"), cif("31988221010"), cif("Rua A"));
         long id = jdbc.queryForObject("SELECT id FROM clientes", Long.class);
         JsonNode d = corpo(chamar(get("/api/clientes/" + id))).get("dados");
         assertThat(d.has("documentoMascarado")).isFalse();

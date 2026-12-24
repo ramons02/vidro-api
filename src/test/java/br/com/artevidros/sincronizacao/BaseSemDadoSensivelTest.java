@@ -15,7 +15,7 @@ class BaseSemDadoSensivelTest extends SincronizacaoTesteBase {
         String completa = chamar(get("/api/sincronizacao/base")).getResponse().getContentAsString();
         String incremental = chamar(get("/api/sincronizacao/base").param("desde", "2020-01-01T00:00:00-03:00"))
                 .getResponse().getContentAsString();
-        String hash = jdbc.queryForObject("SELECT senha_hash FROM usuarios WHERE email = ?", String.class, DONO);
+        String hash = jdbc.queryForObject("SELECT senha_hash FROM usuarios WHERE id = ?", String.class, idDoUsuario(DONO));
 
         for (String corpo : new String[] {completa, incremental}) {
             assertThat(corpo).doesNotContain(DONO, hash, token, "senha", "token", "lancamento", "usuarios");

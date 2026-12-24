@@ -109,11 +109,4 @@ class CifradorCampoTest {
         assertThat(novo.usaChaveAtual(novo.cifrar("x"))).isTrue();
         assertThat(novo.usaChaveAtual(null)).isTrue();
     }
-
-    @Test
-    void lerUsaOCifradoEEmReservaOClaro() {
-        assertThat(cifrador.ler(cifrador.cifrar("novo"), "velho")).isEqualTo("novo");
-        assertThat(cifrador.ler(null, "velho")).isEqualTo("velho");
-        assertThat(cifrador.ler(null, null)).isNull();
-    }
 }

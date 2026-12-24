@@ -51,7 +51,8 @@ class ListarOrcamentosTest extends AcompanhamentoTesteBase {
     @Test
     void clienteInativadoContinuaComNomeNaLista() throws Exception {
         long id = rascunhoDe("Diego Alves", "Espelho");
-        jdbc.update("UPDATE clientes SET ativo = false WHERE nome = 'Diego Alves'");
+        jdbc.update("UPDATE clientes SET ativo = false WHERE nome_idx = ?",
+                cifradorDeTeste.indice("cliente.nome", "diego alves"));
         JsonNode itens = listar("").get("itens");
         assertThat(itens.get(0).get("id").asLong()).isEqualTo(id);
         assertThat(itens.get(0).get("clienteNome").asString()).isEqualTo("Diego Alves");

@@ -14,15 +14,15 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class OrcamentoListagemRepositoryImpl implements IOrcamentoListagemRepository {
 
-    private static final String SELECT = "SELECT o.id, o.id_local, o.numero, c.nome AS cliente_nome, c.nome_cif AS cliente_nome_cif, o.descricao, o.descricao_cif,"
+    private static final String SELECT = "SELECT o.id, o.id_local, o.numero, c.nome_cif AS cliente_nome_cif, o.descricao_cif,"
             + " o.valor_total, o.status, o.enviado_em, o.decidido_em, o.atualizado_em,"
             + " EXISTS (SELECT 1 FROM assinaturas_proposta a WHERE a.orcamento_id = o.id) AS assinado"
             + " FROM orcamentos o JOIN clientes c ON c.id = o.cliente_id";
 
     private final RowMapper<OrcamentoResumoModel> mapper = (rs, n) -> new OrcamentoResumoModel(rs.getLong("id"),
             rs.getObject("id_local", UUID.class), rs.getInt("numero"),
-            this.cifrador.ler(rs.getString("cliente_nome_cif"), rs.getString("cliente_nome")),
-            this.cifrador.ler(rs.getString("descricao_cif"), rs.getString("descricao")), rs.getBigDecimal("valor_total"),
+            this.cifrador.decifrar(rs.getString("cliente_nome_cif")),
+            this.cifrador.decifrar(rs.getString("descricao_cif")), rs.getBigDecimal("valor_total"),
             StatusOrcamento.valueOf(rs.getString("status")),
             rs.getObject("enviado_em", OffsetDateTime.class), rs.getObject("decidido_em", OffsetDateTime.class),
             rs.getBoolean("assinado"), rs.getObject("atualizado_em", OffsetDateTime.class));
@@ -85,8 +85,8 @@ public class OrcamentoListagemRepositoryImpl implements IOrcamentoListagemReposi
 
     private Long[] idsDeClientesPorNome(String termoNome) {
         List<Long> ids = new ArrayList<>();
-        jdbc.query("SELECT id, nome, nome_cif FROM clientes", rs -> {
-            String nome = cifrador.ler(rs.getString("nome_cif"), rs.getString("nome"));
+        jdbc.query("SELECT id, nome_cif FROM clientes", rs -> {
+            String nome = cifrador.decifrar(rs.getString("nome_cif"));
             if (NormalizacaoCliente.paraBusca(nome).contains(termoNome)) {
                 ids.add(rs.getLong("id"));
             }

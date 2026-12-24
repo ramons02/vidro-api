@@ -33,7 +33,7 @@ class FornecedorNomeUnicoTest extends FornecedorTesteBase {
     void indiceDoBancoTambemBloqueia() throws Exception {
         cadastrar("Alfa");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO fornecedores (nome, telefone) VALUES (' alfa ', '3133334444')"))
+                "INSERT INTO fornecedores (nome, telefone_cif) VALUES (' alfa ', ?)", cif("3133334444")))
                 .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
     }
 

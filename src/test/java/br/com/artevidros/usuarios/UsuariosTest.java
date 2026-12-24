@@ -52,7 +52,7 @@ class UsuariosTest extends IntegracaoBase {
     }
 
     private long idDe(String email) {
-        return jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", Long.class, email);
+        return idDoUsuario(email);
     }
 
     // FR-001, FR-013, CA-1
@@ -61,8 +61,8 @@ class UsuariosTest extends IntegracaoBase {
         criarUsuario("a@exemplo.com.br", SENHA);
         usuarios.criarAdministrador("Aguardando", "b@exemplo.com.br", SENHA);
         usuarios.criarAdministrador("Vencida", "c@exemplo.com.br", SENHA);
-        jdbc.update("UPDATE usuarios SET senha_provisoria_expira_em = now() - interval '1 hour' WHERE email = 'c@exemplo.com.br'");
-        jdbc.update("UPDATE usuarios SET ativo = false WHERE email = 'a@exemplo.com.br'");
+        jdbc.update("UPDATE usuarios SET senha_provisoria_expira_em = now() - interval '1 hour' WHERE id = " + idDe("c@exemplo.com.br") + "");
+        jdbc.update("UPDATE usuarios SET ativo = false WHERE id = " + idDe("a@exemplo.com.br") + "");
         MvcResult r = chamar(get("/api/usuarios"));
         assertThat(r.getResponse().getStatus()).isEqualTo(200);
         assertThat(r.getResponse().getHeader("Cache-Control")).contains("no-store");
@@ -92,9 +92,9 @@ class UsuariosTest extends IntegracaoBase {
         assertThat(c.get("dados").get("situacao").asString()).isEqualTo("AGUARDANDO_PRIMEIRO_ACESSO");
         assertThat(c.get("dados").get("perfil").asString()).isEqualTo("ADMIN");
         assertThat(r.getResponse().getContentAsString()).doesNotContain("Provisoria123");
-        var u = jdbc.queryForMap("SELECT email, senha_hash, senha_provisoria, perfil, ativo,"
-                + " EXTRACT(EPOCH FROM (senha_provisoria_expira_em - now()))/86400 AS dias FROM usuarios WHERE email = ?",
-                "dona2@exemplo.com.br");
+        var u = jdbc.queryForMap("SELECT email_cif AS email, senha_hash, senha_provisoria, perfil, ativo,"
+                + " EXTRACT(EPOCH FROM (senha_provisoria_expira_em - now()))/86400 AS dias FROM usuarios WHERE id = ?",
+                idDe("dona2@exemplo.com.br"));
         assertThat((String) u.get("senha_hash")).startsWith("$argon2");
         assertThat(u.get("senha_provisoria")).isEqualTo(true);
         assertThat(u.get("ativo")).isEqualTo(true);

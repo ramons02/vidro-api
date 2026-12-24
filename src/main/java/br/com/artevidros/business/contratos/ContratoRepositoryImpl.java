@@ -21,11 +21,10 @@ public class ContratoRepositoryImpl implements IContratoRepository {
         c.setOrcamentoId(rs.getLong("orcamento_id"));
         c.setModeloId(rs.getLong("modelo_id"));
         c.setNumeroOrcamento(rs.getString("numero_orcamento"));
-        c.setContratanteNome(cifrador.ler(rs.getString("contratante_nome_cif"), rs.getString("contratante_nome")));
-        c.setContratanteComplemento(cifrador.ler(rs.getString("contratante_complemento_cif"),
-                rs.getString("contratante_complemento")));
+        c.setContratanteNome(cifrador.decifrar(rs.getString("contratante_nome_cif")));
+        c.setContratanteComplemento(cifrador.decifrar(rs.getString("contratante_complemento_cif")));
         c.setTitulo(rs.getString("titulo"));
-        c.setTexto(cifrador.ler(rs.getString("texto_cif"), rs.getString("texto")));
+        c.setTexto(cifrador.decifrar(rs.getString("texto_cif")));
         c.setValorTotal(rs.getBigDecimal("valor_total"));
         c.setEntradaPercentual(rs.getBigDecimal("entrada_percentual"));
         c.setValorEntrada(rs.getBigDecimal("valor_entrada"));
@@ -62,13 +61,13 @@ public class ContratoRepositoryImpl implements IContratoRepository {
     @Override
     public long substituirVigente(ContratoModel c) {
         jdbc.update("UPDATE contratos SET ativo = false WHERE orcamento_id = ? AND ativo", c.getOrcamentoId());
-        return jdbc.queryForObject("INSERT INTO contratos (orcamento_id, modelo_id, numero_orcamento, contratante_nome,"
-                + " contratante_complemento, titulo, texto, valor_total, entrada_percentual, valor_entrada,"
+        return jdbc.queryForObject("INSERT INTO contratos (orcamento_id, modelo_id, numero_orcamento, "
+                + " titulo, valor_total, entrada_percentual, valor_entrada,"
                 + " prazo_dias_uteis, garantia_meses, emitido_em, usuario_id, contratante_nome_cif,"
                 + " contratante_complemento_cif, texto_cif)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class, c.getOrcamentoId(),
-                c.getModeloId(), c.getNumeroOrcamento(), c.getContratanteNome(), c.getContratanteComplemento(),
-                c.getTitulo(), c.getTexto(), c.getValorTotal(), c.getEntradaPercentual(), c.getValorEntrada(),
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class, c.getOrcamentoId(),
+                c.getModeloId(), c.getNumeroOrcamento(),
+                c.getTitulo(), c.getValorTotal(), c.getEntradaPercentual(), c.getValorEntrada(),
                 c.getPrazoDiasUteis(), c.getGarantiaMeses(), c.getEmitidoEm(), c.getUsuarioId(),
                 cifrador.cifrar(c.getContratanteNome()), cifrador.cifrar(c.getContratanteComplemento()),
                 cifrador.cifrar(c.getTexto()));

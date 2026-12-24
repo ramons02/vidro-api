@@ -19,8 +19,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * Banco novo por teste, só com as migrações da dev (estado "em claro", como a produção antes da HU-32), para ensaiar
- * preencher, verificar, regravar e a contração. Os dados são sentinelas fictícias.
+ * Banco novo por teste, só até a V34_5 (estado "em claro" de um banco legado, como antes da versão final da HU-32), para
+ * ensaiar preencher, verificar, regravar e a contração (V34_6, aplicada por {@link #migrarTudo()}). Os dados são sentinelas fictícias.
  */
 public abstract class BancoLgpdBase {
     protected static final String CHAVE_A = "chave-a-de-teste-com-mais-de-trinta-e-dois-caracteres";
@@ -54,9 +54,15 @@ public abstract class BancoLgpdBase {
                 BANCO.getPassword());
         dataSource = ds;
         jdbc = new JdbcTemplate(ds);
-        flyway = Flyway.configure().dataSource(ds).locations("classpath:db/migration").cleanDisabled(false).load();
+        flyway = Flyway.configure().dataSource(ds).locations("classpath:db/migration").cleanDisabled(false)
+                .target("34.5").load();
         flyway.clean();
         flyway.migrate();
+    }
+
+    /** Aplica as migrações que faltam (a contração V34_6 e as seguintes), como a subida da versão final. */
+    protected void migrarTudo() {
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate();
     }
 
     protected ProtecaoDados protecao(String chave, String anterior) {

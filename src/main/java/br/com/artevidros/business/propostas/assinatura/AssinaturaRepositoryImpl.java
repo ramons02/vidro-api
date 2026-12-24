@@ -20,14 +20,13 @@ public class AssinaturaRepositoryImpl implements IAssinaturaRepository {
         m.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
         m.setAtivo(rs.getBoolean("ativo"));
         m.setOrcamentoId(rs.getLong("orcamento_id"));
-        String imagem = rs.getString("imagem_cif");
-        m.setImagemPng(imagem != null ? Base64.getDecoder().decode(cifrador.decifrar(imagem)) : rs.getBytes("imagem_png"));
+        m.setImagemPng(Base64.getDecoder().decode(cifrador.decifrar(rs.getString("imagem_cif"))));
         m.setImagemSha256(rs.getString("imagem_sha256").trim());
         m.setDocumentoHash(rs.getString("documento_hash").trim());
         m.setAssinadoEm(rs.getObject("assinado_em", OffsetDateTime.class));
-        m.setAssinadoPor(cifrador.ler(rs.getString("assinado_por_cif"), rs.getString("assinado_por")));
-        m.setIp(cifrador.ler(rs.getString("ip_cif"), rs.getString("ip")));
-        m.setAparelho(cifrador.ler(rs.getString("aparelho_cif"), rs.getString("aparelho")));
+        m.setAssinadoPor(cifrador.decifrar(rs.getString("assinado_por_cif")));
+        m.setIp(cifrador.decifrar(rs.getString("ip_cif")));
+        m.setAparelho(cifrador.decifrar(rs.getString("aparelho_cif")));
         m.setCodigoVerificacao(rs.getString("codigo_verificacao").trim());
         return m;
     }
@@ -52,11 +51,11 @@ public class AssinaturaRepositoryImpl implements IAssinaturaRepository {
 
     @Override
     public void inserir(AssinaturaModel a) {
-        jdbc.update("INSERT INTO assinaturas_proposta (orcamento_id, imagem_png, imagem_sha256, documento_hash, assinado_em,"
-                + " assinado_por, ip, aparelho, codigo_verificacao, assinado_por_cif, ip_cif, aparelho_cif, imagem_cif)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", a.getOrcamentoId(),
-                a.getImagemPng(), a.getImagemSha256(), a.getDocumentoHash(), a.getAssinadoEm(), a.getAssinadoPor(), a.getIp(),
-                a.getAparelho(), a.getCodigoVerificacao(), cifrador.cifrar(a.getAssinadoPor()), cifrador.cifrar(a.getIp()),
+        jdbc.update("INSERT INTO assinaturas_proposta (orcamento_id, imagem_sha256, documento_hash, assinado_em,"
+                + " codigo_verificacao, assinado_por_cif, ip_cif, aparelho_cif, imagem_cif)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", a.getOrcamentoId(),
+                a.getImagemSha256(), a.getDocumentoHash(), a.getAssinadoEm(),
+                a.getCodigoVerificacao(), cifrador.cifrar(a.getAssinadoPor()), cifrador.cifrar(a.getIp()),
                 cifrador.cifrar(a.getAparelho()), cifrador.cifrar(Base64.getEncoder().encodeToString(a.getImagemPng())));
     }
 }

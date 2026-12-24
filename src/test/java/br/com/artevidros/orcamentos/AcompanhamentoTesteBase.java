@@ -33,7 +33,7 @@ public abstract class AcompanhamentoTesteBase extends AssinaturaTesteBase {
     /** Orçamento de um cliente novo, já enviado. */
     protected long enviadoDe(String cliente, String descricao) throws Exception {
         long c = cadastrarCliente(cliente);
-        jdbc.update("UPDATE clientes SET telefone = '31988221010', telefone_cif = NULL WHERE id = ?", c);
+        jdbc.update("UPDATE clientes SET telefone_cif = ? WHERE id = ?", cif("31988221010"), c);
         long id = criar(corpoOrcamento(c, descricao, null, umItem())).get("id").asLong();
         enviar(id);
         return id;

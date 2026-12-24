@@ -25,8 +25,8 @@ class CadastrarClienteTest extends ClienteTesteBase {
         assertThat(c.get("endereco").asString()).isEqualTo("Rua Exemplo, 100");
         assertThat(c.get("cidade").asString()).isEqualTo("Belo Horizonte");
         assertThat(c.get("ativo").asBoolean()).isTrue();
-        assertThat(jdbc.queryForObject("SELECT nome_busca FROM clientes WHERE id = ?", String.class, c.get("id").asLong()))
-                .isEqualTo("maria exemplo");
+        assertThat(jdbc.queryForObject("SELECT nome_idx FROM clientes WHERE id = ?", String.class, c.get("id").asLong()))
+                .isEqualTo(cifradorDeTeste.indice("cliente.nome", "maria exemplo"));
     }
 
     @Test
@@ -36,14 +36,15 @@ class CadastrarClienteTest extends ClienteTesteBase {
         JsonNode c = corpo(r).get("dados");
         assertThat(c.get("telefone").isNull()).isTrue();
         assertThat(c.get("email").isNull()).isTrue();
-        assertThat(jdbc.queryForObject("SELECT nome_busca FROM clientes", String.class)).isEqualTo("so nome");
+        assertThat(jdbc.queryForObject("SELECT nome_idx FROM clientes", String.class))
+                .isEqualTo(cifradorDeTeste.indice("cliente.nome", "so nome"));
     }
 
     @Test
     void camposEmBrancoViramNulos() throws Exception {
         MvcResult r = chamarJson(post("/api/clientes"), corpo("Fulano", " ", " ", " ", " "));
         assertThat(status(r)).isEqualTo(201);
-        assertThat(jdbc.queryForObject("SELECT telefone IS NULL AND email IS NULL AND endereco IS NULL AND cidade IS NULL FROM clientes",
+        assertThat(jdbc.queryForObject("SELECT telefone_cif IS NULL AND email_cif IS NULL AND endereco_cif IS NULL AND cidade IS NULL FROM clientes",
                 Boolean.class)).isTrue();
     }
 

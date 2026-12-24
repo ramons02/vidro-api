@@ -9,8 +9,8 @@ class InicioDesempenhoTest extends InicioTesteBase {
 
     @Test
     void duzentosOrcamentosRespondemEmAteDoisSegundos() throws Exception {
-        jdbc.update("INSERT INTO orcamentos (id_local, cliente_id, descricao, status, valor_total)"
-                + " SELECT gen_random_uuid(), ?, 'Obra ' || g, 'RASCUNHO', g FROM generate_series(1, 200) g", clienteId);
+        jdbc.update("INSERT INTO orcamentos (id_local, cliente_id, descricao_cif, status, valor_total)"
+                + " SELECT gen_random_uuid(), ?, ?, 'RASCUNHO', g FROM generate_series(1, 200) g", clienteId, cif("Obra"));
         inicio();
         long t0 = System.nanoTime();
         var d = inicio();

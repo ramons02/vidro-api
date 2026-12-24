@@ -86,11 +86,11 @@ class PdfEEnvioTest extends TemperaTesteBase {
         MvcResult nulo = enviarTemperaBruto(id, "null", "WHATSAPP");
         assertThat(status(nulo)).isEqualTo(422);
         assertThat(corpo(nulo).get("mensagem").asString()).isEqualTo("O fornecedor não tem WhatsApp cadastrado.");
-        jdbc.update("UPDATE fornecedores SET whatsapp = NULL, whatsapp_cif = NULL WHERE id = ?", com);
+        jdbc.update("UPDATE fornecedores SET whatsapp_cif = NULL WHERE id = ?", com);
         assertThat(status(enviarTemperaBruto(id, String.valueOf(com), "WHATSAPP"))).isEqualTo(422);
         assertThat(status(enviarTemperaBruto(id, String.valueOf(sem), "WHATSAPP"))).isEqualTo(422);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM envios_tempera", Integer.class)).isZero();
-        jdbc.update("UPDATE fornecedores SET whatsapp = '31900000000', whatsapp_cif = NULL WHERE id = ?", com);
+        jdbc.update("UPDATE fornecedores SET whatsapp_cif = ? WHERE id = ?", cif("31900000000"), com);
         assertThat(status(enviarTemperaBruto(id, String.valueOf(com), "WHATSAPP"))).isEqualTo(201);
         assertThat(projeto(id).get("envios").get(0).get("fornecedor").asString()).isEqualTo("Com Zap");
     }

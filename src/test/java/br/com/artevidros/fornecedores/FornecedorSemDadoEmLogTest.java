@@ -21,8 +21,8 @@ class FornecedorSemDadoEmLogTest extends FornecedorTesteBase {
     @Test
     void contatosGravadosSoComDigitos() throws Exception {
         cadastrarBruto(corpo("Digitos", "(31) 3333-4444", "+55 (31) 90000-0000".substring(4), "[\"VIDRO\"]", null, "1"));
-        assertThat(jdbc.queryForObject("SELECT telefone FROM fornecedores", String.class)).isEqualTo("3133334444");
-        assertThat(jdbc.queryForObject("SELECT whatsapp FROM fornecedores", String.class)).isEqualTo("31900000000");
+        assertThat(ler(jdbc.queryForObject("SELECT telefone_cif FROM fornecedores", String.class))).isEqualTo("3133334444");
+        assertThat(ler(jdbc.queryForObject("SELECT whatsapp_cif FROM fornecedores", String.class))).isEqualTo("31900000000");
     }
 
     @Test

@@ -33,7 +33,7 @@ public class ProjetoTemperaRepositoryImpl implements IProjetoTemperaRepository {
 
     private static final String SQL_FORNECEDOR_EXISTE = "SELECT count(*) = 3 FROM information_schema.columns"
             + " WHERE table_schema = current_schema() AND ((table_name = 'materiais' AND column_name = 'fornecedor_id')"
-            + " OR (table_name = 'fornecedores' AND column_name IN ('nome', 'whatsapp')))";
+            + " OR (table_name = 'fornecedores' AND column_name IN ('nome', 'whatsapp_cif')))";
 
     private final JdbcTemplate jdbc;
     private final br.com.artevidros.core.seguranca.CifradorCampo cifrador;
@@ -101,11 +101,11 @@ public class ProjetoTemperaRepositoryImpl implements IProjetoTemperaRepository {
             return Map.of();
         }
         Map<Long, FornecedorTempera> mapa = new HashMap<>();
-        jdbc.query("SELECT m.id AS material_id, f.id, f.nome, f.whatsapp, f.whatsapp_cif FROM materiais m"
+        jdbc.query("SELECT m.id AS material_id, f.id, f.nome, f.whatsapp_cif FROM materiais m"
                 + " JOIN fornecedores f ON f.id = m.fornecedor_id WHERE m.id IN (" + marcas(materialIds.size()) + ")",
                 rs -> {
                     mapa.put(rs.getLong("material_id"),
-                            new FornecedorTempera(rs.getLong("id"), rs.getString("nome"), formatar(cifrador.ler(rs.getString("whatsapp_cif"), rs.getString("whatsapp")))));
+                            new FornecedorTempera(rs.getLong("id"), rs.getString("nome"), formatar(cifrador.decifrar(rs.getString("whatsapp_cif")))));
                 }, new ArrayList<>(materialIds).toArray());
         return mapa;
     }
@@ -116,9 +116,9 @@ public class ProjetoTemperaRepositoryImpl implements IProjetoTemperaRepository {
             return Map.of();
         }
         Map<Long, FornecedorTempera> mapa = new HashMap<>();
-        jdbc.query("SELECT id, nome, whatsapp, whatsapp_cif FROM fornecedores WHERE id IN (" + marcas(ids.size()) + ")", rs -> {
+        jdbc.query("SELECT id, nome, whatsapp_cif FROM fornecedores WHERE id IN (" + marcas(ids.size()) + ")", rs -> {
             mapa.put(rs.getLong("id"), new FornecedorTempera(rs.getLong("id"), rs.getString("nome"),
-                    formatar(cifrador.ler(rs.getString("whatsapp_cif"), rs.getString("whatsapp")))));
+                    formatar(cifrador.decifrar(rs.getString("whatsapp_cif")))));
         }, new ArrayList<>(ids).toArray());
         return mapa;
     }

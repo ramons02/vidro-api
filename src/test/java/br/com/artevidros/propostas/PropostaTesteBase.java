@@ -40,8 +40,9 @@ public abstract class PropostaTesteBase extends EsquadriaTesteBase {
 
     @BeforeEach
     void clienteComContato() throws Exception {
-        jdbc.update("UPDATE clientes SET nome = ?, telefone = ?, email = ?, endereco = ?, cidade = ?, nome_cif = NULL, telefone_cif = NULL, email_cif = NULL, endereco_cif = NULL WHERE id = ?", "Maria Fernandes",
-                "31988221010", "maria@exemplo.com.br", "Rua das Flores, 100", "Belo Horizonte", clienteId);
+        jdbc.update("UPDATE clientes SET nome_cif = ?, telefone_cif = ?, email_cif = ?, endereco_cif = ?, cidade = ? WHERE id = ?",
+                cif("Maria Fernandes"), cif("31988221010"), cif("maria@exemplo.com.br"), cif("Rua das Flores, 100"),
+                "Belo Horizonte", clienteId);
     }
 
     /** Orçamento com um item de vidro e um de esquadria: itens 2535,36, instalação 380,30 e total 2915,66. */

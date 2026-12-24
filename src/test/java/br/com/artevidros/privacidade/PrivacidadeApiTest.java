@@ -63,7 +63,7 @@ class PrivacidadeApiTest extends DocumentosTesteBase {
         assertThat(r.getResponse().getHeader("Cache-Control")).contains("no-store");
         JsonNode d = corpo(r).get("dados");
         assertThat(d.get("idChave").asString()).hasSize(8);
-        assertThat(d.get("fase").asString()).isEqualTo("EXPANDIDO");
+        assertThat(d.get("fase").asString()).isEqualTo("CONTRAIDO");
         assertThat(d.get("valoresPorChave").get(d.get("idChave").asString()).asLong()).isPositive();
         assertThat(d.get("pendentesMigracao").isNumber()).isTrue();
         assertThat(r.getResponse().getContentAsString()).doesNotContain("chave-de-teste", "maria@exemplo");
@@ -130,8 +130,8 @@ class PrivacidadeApiTest extends DocumentosTesteBase {
 
     @Test
     void relatorioDeFornecedorETitularInexistente() throws Exception {
-        long f = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone) VALUES ('Forn Exemplo', '3133334444') RETURNING id",
-                Long.class);
+        long f = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone_cif) VALUES ('Forn Exemplo', ?) RETURNING id",
+                Long.class, cif("3133334444"));
         MvcResult r = chamar(get("/api/fornecedores/" + f + "/dados-do-titular"));
         assertThat(status(r)).isEqualTo(200);
         assertThat(corpo(r).get("dados").get("cadastro").get("nome").asString()).isEqualTo("Forn Exemplo");
@@ -199,8 +199,8 @@ class PrivacidadeApiTest extends DocumentosTesteBase {
         assertThat(corpo(chamar(get("/api/clientes/" + clienteId + "/documento"))).get("dados").get("documento").asString())
                 .isEqualTo("52998224725");
         // contrato e recibo emitidos seguem com o nome, até o fim da retenção
-        assertThat(jdbc.queryForObject("SELECT contratante_nome FROM contratos", String.class)).isEqualTo("Maria Fernandes");
-        assertThat(jdbc.queryForObject("SELECT cliente_nome FROM recibos", String.class)).isEqualTo("Maria Fernandes");
+        assertThat(ler(jdbc.queryForObject("SELECT contratante_nome_cif FROM contratos", String.class))).isEqualTo("Maria Fernandes");
+        assertThat(ler(jdbc.queryForObject("SELECT cliente_nome_cif FROM recibos", String.class))).isEqualTo("Maria Fernandes");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM clientes WHERE nome_idx IS NOT NULL AND id = ?", Long.class,
                 clienteId)).isZero();
         assertThat(jdbc.queryForObject("SELECT atualizado_em > now() - interval '1 minute' FROM clientes WHERE id = ?",
@@ -209,9 +209,9 @@ class PrivacidadeApiTest extends DocumentosTesteBase {
         // fim da retenção: anonimiza tudo
         jdbc.update("UPDATE solicitacoes_titular SET reter_ate = current_date - 1");
         assertThat(servico.concluirRetencoes()).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT contratante_nome FROM contratos", String.class))
+        assertThat(ler(jdbc.queryForObject("SELECT contratante_nome_cif FROM contratos", String.class)))
                 .isEqualTo("Cadastro anonimizado");
-        assertThat(jdbc.queryForObject("SELECT cliente_nome FROM recibos", String.class)).isEqualTo("Cadastro anonimizado");
+        assertThat(ler(jdbc.queryForObject("SELECT cliente_nome_cif FROM recibos", String.class))).isEqualTo("Cadastro anonimizado");
         assertThat(jdbc.queryForObject("SELECT documento IS NULL FROM clientes WHERE id = ?", Boolean.class, clienteId)).isTrue();
         assertThat(corpo(chamar(get("/api/privacidade/solicitacoes"))).get("dados").get(0).get("resultado").asString())
                 .isEqualTo("ELIMINADO");
@@ -221,7 +221,7 @@ class PrivacidadeApiTest extends DocumentosTesteBase {
     @Test
     void clienteSoComOrcamentoEmAndamentoEAnonimizadoSemReter() throws Exception {
         long id = clienteSemVinculo();
-        jdbc.update("INSERT INTO orcamentos (id_local, cliente_id, descricao) VALUES (gen_random_uuid(), ?, 'Rascunho')", id);
+        jdbc.update("INSERT INTO orcamentos (id_local, cliente_id, descricao_cif) VALUES (gen_random_uuid(), ?, ?)", id, cif("Rascunho"));
         JsonNode d = corpo(eliminar("clientes", id, "ELIMINAR")).get("dados");
         assertThat(d.get("resultado").asString()).isEqualTo("ANONIMIZADO");
         assertThat(d.has("reterAte")).isFalse();
@@ -229,15 +229,17 @@ class PrivacidadeApiTest extends DocumentosTesteBase {
 
     @Test
     void fornecedorSemVinculoEApagadoEComVinculoAnonimizado() throws Exception {
-        long livre = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone) VALUES ('Forn Livre', '3133334444') RETURNING id",
+        long removidosAntes = jdbc.queryForObject("SELECT count(*) FROM sincronizacao_removidos WHERE entidade = 'fornecedores'",
                 Long.class);
+        long livre = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone_cif) VALUES ('Forn Livre', ?) RETURNING id",
+                Long.class, cif("3133334444"));
         assertThat(corpo(eliminar("fornecedores", livre, "ELIMINAR")).get("dados").get("resultado").asString())
                 .isEqualTo("ELIMINADO");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM sincronizacao_removidos WHERE entidade = 'fornecedores'",
-                Long.class)).isEqualTo(1);
+                Long.class)).isEqualTo(removidosAntes + 1);
 
-        long usado = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone, whatsapp) VALUES ('Joao Autonomo', '3133334444',"
-                + " '31999990000') RETURNING id", Long.class);
+        long usado = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone_cif, whatsapp_cif) VALUES ('Joao Autonomo', ?,"
+                + " ?) RETURNING id", Long.class, cif("3133334444"), cif("31999990000"));
         jdbc.update("INSERT INTO materiais (nome, nome_busca, categoria, unidade, preco, fornecedor_id) VALUES ('Mat X', 'mat x',"
                 + " 'VIDRO', 'M2', 10, ?)", usado);
         MvcResult r = chamarJson(post("/api/fornecedores/" + usado + "/eliminacao"),
@@ -257,7 +259,23 @@ class PrivacidadeApiTest extends DocumentosTesteBase {
         assertThat(status(r)).isEqualTo(200);
         assertThat(corpo(r).get("dados").get("documentosJaEmitidos").asInt()).isEqualTo(2);
         assertThat(corpo(r).get("dados").get("nome").asString()).isEqualTo("Maria F. Corrigida");
-        assertThat(jdbc.queryForObject("SELECT contratante_nome FROM contratos", String.class)).isEqualTo("Maria Fernandes");
-        assertThat(jdbc.queryForObject("SELECT cliente_nome FROM recibos", String.class)).isEqualTo("Maria Fernandes");
+        assertThat(ler(jdbc.queryForObject("SELECT contratante_nome_cif FROM contratos", String.class))).isEqualTo("Maria Fernandes");
+        assertThat(ler(jdbc.queryForObject("SELECT cliente_nome_cif FROM recibos", String.class))).isEqualTo("Maria Fernandes");
+    }
+
+    @Test
+    void correcaoDeFornecedorAvisaDosDocumentosJaEmitidosEElesNaoMudam() throws Exception {
+        long f = corpo(chamarJson(post("/api/fornecedores"), "{\"nome\":\"Forn Corrigir\",\"telefone\":\"3133334444\","
+                + "\"categorias\":[\"VIDRO\"],\"prazoMedioDias\":3}")).get("dados").get("id").asLong();
+        jdbc.update("INSERT INTO envios_tempera (orcamento_id, fornecedor_id, canal, usuario_id) VALUES (?, ?, 'PDF',"
+                + " (SELECT min(id) FROM usuarios))", orcamentoId, f);
+        MvcResult r = chamarJson(put("/api/fornecedores/" + f), "{\"nome\":\"Forn Corrigido\",\"telefone\":\"3133335555\","
+                + "\"categorias\":[\"VIDRO\"],\"prazoMedioDias\":3}");
+        assertThat(status(r)).isEqualTo(200);
+        assertThat(corpo(r).get("dados").get("documentosJaEmitidos").asInt()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM envios_tempera WHERE fornecedor_id = ?", Long.class, f))
+                .isEqualTo(1);
+        // o detalhe e a lista não trazem o aviso (só a resposta da correção)
+        assertThat(corpo(chamar(get("/api/fornecedores/" + f))).get("dados").has("documentosJaEmitidos")).isFalse();
     }
 }

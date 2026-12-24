@@ -30,11 +30,11 @@ public class ClienteRepositoryImpl extends AbstractRepository<ClienteModel> impl
         c.setId(rs.getLong("id"));
         c.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
         c.setAtivo(rs.getBoolean("ativo"));
-        c.setNome(cifrador.ler(rs.getString("nome_cif"), rs.getString("nome")));
+        c.setNome(cifrador.decifrar(rs.getString("nome_cif")));
         c.setNomeBusca(NormalizacaoCliente.paraBusca(c.getNome()));
-        c.setTelefone(cifrador.ler(rs.getString("telefone_cif"), rs.getString("telefone")));
-        c.setEmail(cifrador.ler(rs.getString("email_cif"), rs.getString("email")));
-        c.setEndereco(cifrador.ler(rs.getString("endereco_cif"), rs.getString("endereco")));
+        c.setTelefone(cifrador.decifrar(rs.getString("telefone_cif")));
+        c.setEmail(cifrador.decifrar(rs.getString("email_cif")));
+        c.setEndereco(cifrador.decifrar(rs.getString("endereco_cif")));
         c.setCidade(rs.getString("cidade"));
         c.setDocumento(cifrador.decifrar(rs.getString("documento")));
         c.setNumero(cifrador.decifrar(rs.getString("numero")));
@@ -86,8 +86,8 @@ public class ClienteRepositoryImpl extends AbstractRepository<ClienteModel> impl
         }
         Set<Long> ids = new LinkedHashSet<>();
         if (termoNome != null && !termoNome.isEmpty()) {
-            jdbc.query("SELECT id, nome, nome_cif FROM clientes WHERE " + ativo, rs -> {
-                String nome = cifrador.ler(rs.getString("nome_cif"), rs.getString("nome"));
+            jdbc.query("SELECT id, nome_cif FROM clientes WHERE " + ativo, rs -> {
+                String nome = cifrador.decifrar(rs.getString("nome_cif"));
                 if (NormalizacaoCliente.paraBusca(nome).contains(termoNome)) {
                     ids.add(rs.getLong("id"));
                 }
@@ -126,16 +126,15 @@ public class ClienteRepositoryImpl extends AbstractRepository<ClienteModel> impl
         return jdbc.query(getSelectSql() + " WHERE id_local = ?", mapper, idLocal).stream().findFirst();
     }
 
-    /** Transição (HU-32): grava o claro e o cifrado juntos até a contração; o cifrado é a fonte de leitura. */
+    /** Só as colunas cifradas e os índices cegos são gravados: o dado pessoal nunca vai em claro ao banco (HU-32). */
     @Override
     public ClienteModel salvar(ClienteModel c) {
         Long id = jdbc.queryForObject(
-                "INSERT INTO clientes (nome, nome_busca, telefone, email, endereco, cidade, id_local, ativo,"
+                "INSERT INTO clientes (cidade, id_local, ativo,"
                         + " documento, documento_idx, numero, bairro, uf, cep,"
                         + " nome_cif, nome_idx, telefone_cif, telefone_idx, email_cif, email_idx, endereco_cif)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
-                Long.class, c.getNome(), NormalizacaoCliente.paraBusca(c.getNome()), c.getTelefone(), c.getEmail(),
-                c.getEndereco(), c.getCidade(), c.getIdLocal(), c.isAtivo(), cifrador.cifrar(c.getDocumento()),
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                Long.class, c.getCidade(), c.getIdLocal(), c.isAtivo(), cifrador.cifrar(c.getDocumento()),
                 indiceDocumento(c), cifrador.cifrar(c.getNumero()), cifrador.cifrar(c.getBairro()), c.getUf(),
                 cifrador.cifrar(c.getCep()), cifrador.cifrar(c.getNome()), indiceNome(c), cifrador.cifrar(c.getTelefone()),
                 cifrador.indice(CONTEXTO_TELEFONE, c.getTelefone()), cifrador.cifrar(c.getEmail()),
@@ -146,11 +145,10 @@ public class ClienteRepositoryImpl extends AbstractRepository<ClienteModel> impl
 
     @Override
     public void atualizar(ClienteModel c) {
-        jdbc.update("UPDATE clientes SET nome = ?, nome_busca = ?, telefone = ?, email = ?, endereco = ?, cidade = ?,"
+        jdbc.update("UPDATE clientes SET cidade = ?,"
                 + " documento = ?, documento_idx = ?, numero = ?, bairro = ?, uf = ?, cep = ?,"
                 + " nome_cif = ?, nome_idx = ?, telefone_cif = ?, telefone_idx = ?, email_cif = ?, email_idx = ?,"
-                + " endereco_cif = ?, atualizado_em = now() WHERE id = ?", c.getNome(),
-                NormalizacaoCliente.paraBusca(c.getNome()), c.getTelefone(), c.getEmail(), c.getEndereco(), c.getCidade(),
+                + " endereco_cif = ?, atualizado_em = now() WHERE id = ?", c.getCidade(),
                 cifrador.cifrar(c.getDocumento()), indiceDocumento(c), cifrador.cifrar(c.getNumero()),
                 cifrador.cifrar(c.getBairro()), c.getUf(), cifrador.cifrar(c.getCep()), cifrador.cifrar(c.getNome()),
                 indiceNome(c), cifrador.cifrar(c.getTelefone()), cifrador.indice(CONTEXTO_TELEFONE, c.getTelefone()),

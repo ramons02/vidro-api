@@ -186,11 +186,6 @@ public class CifradorCampo {
         return protegido == null || atual.id.equals(idDoValor(protegido));
     }
 
-    /** Leitura na transição: o valor cifrado quando existe, senão o claro (reserva até a contração). */
-    public String ler(String cifrado, String claro) {
-        return cifrado != null ? decifrar(cifrado) : claro;
-    }
-
     private static String exigir(String chave) {
         if (chave == null || chave.length() < TAMANHO_MINIMO_CHAVE) {
             throw new IllegalStateException(

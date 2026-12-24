@@ -47,12 +47,13 @@ class MigracoesTest extends GuiaObraTesteBase {
     void entregaTemUmaPorOrcamentoETamanhoLimitado() throws Exception {
         long o = comEsquadria();
         long usuario = jdbc.queryForObject("SELECT id FROM usuarios LIMIT 1", Long.class);
-        String sql = "INSERT INTO entregas_obra (orcamento_id, assinatura_png, usuario_id) VALUES (?, ?, ?)";
-        assertThatThrownBy(() -> jdbc.update(sql, o, new byte[0], usuario)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update(sql, o, new byte[204801], usuario)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update(sql, 987654L, new byte[10], usuario)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update(sql, o, new byte[10], 987654L)).isInstanceOf(DataIntegrityViolationException.class);
-        jdbc.update(sql, o, new byte[204800], usuario);
-        assertThatThrownBy(() -> jdbc.update(sql, o, new byte[10], usuario)).isInstanceOf(DataIntegrityViolationException.class);
+        // o tamanho da imagem é validado pela aplicação (a coluna só guarda o valor cifrado); no banco ficam a unicidade,
+        // as chaves estrangeiras e a obrigatoriedade da coluna cifrada
+        String sql = "INSERT INTO entregas_obra (orcamento_id, assinatura_cif, usuario_id) VALUES (?, ?, ?)";
+        assertThatThrownBy(() -> jdbc.update(sql, o, null, usuario)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(sql, 987654L, cif("AAAA"), usuario)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update(sql, o, cif("AAAA"), 987654L)).isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(sql, o, cif("AAAA"), usuario);
+        assertThatThrownBy(() -> jdbc.update(sql, o, cif("AAAA"), usuario)).isInstanceOf(DataIntegrityViolationException.class);
     }
 }

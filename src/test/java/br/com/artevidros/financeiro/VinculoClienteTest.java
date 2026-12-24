@@ -38,8 +38,8 @@ class VinculoClienteTest extends FinanceiroTesteBase {
         assertThat(itens.get(0).id()).isEqualTo(a);
         assertThat(itens.get(0).valor()).isEqualByComparingTo(new BigDecimal("3150.00"));
         assertThat(itens.get(0).situacao()).isEqualTo("Em andamento");
-        jdbc.update("INSERT INTO entregas_obra (orcamento_id, assinatura_png, usuario_id) VALUES (?, ?, ?)", a,
-                new byte[] {1}, usuarioId());
+        jdbc.update("INSERT INTO entregas_obra (orcamento_id, assinatura_cif, usuario_id) VALUES (?, ?, ?)", a,
+                cif("AQ=="), usuarioId());
         assertThat(historico.itens(clienteId).get(0).situacao()).isEqualTo("Concluída");
     }
 }

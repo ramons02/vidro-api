@@ -27,7 +27,8 @@ class EditarDesativarClienteTest extends ClienteTesteBase {
         assertThat(c.get("telefone").asString()).isEqualTo("3133221010");
         assertThat(c.get("email").asString()).isEqualTo("maria@x.com.br");
         assertThat(c.get("idLocal").asString()).isEqualTo(idLocal);
-        assertThat(jdbc.queryForObject("SELECT nome_busca FROM clientes WHERE id = ?", String.class, id)).isEqualTo("maria silva");
+        assertThat(jdbc.queryForObject("SELECT nome_idx FROM clientes WHERE id = ?", String.class, id))
+                .isEqualTo(cifradorDeTeste.indice("cliente.nome", "maria silva"));
     }
 
     @Test

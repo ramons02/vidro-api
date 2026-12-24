@@ -26,4 +26,7 @@ public class FornecedorDTO extends BaseDTO {
     private int prazoMedioDias;
     private OffsetDateTime dataHoraCriacao;
     private boolean emUso;
+    /** Só na resposta da correção: quantos documentos já emitidos ao fornecedor não mudam (HU-32, FR-019). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer documentosJaEmitidos;
 }

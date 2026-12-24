@@ -37,12 +37,12 @@ public class ResumoOrcamentosQuery implements IResumoOrcamentosQuery {
 
     @Override
     public List<OrcamentoResumoDTO> ultimos(int limite) {
-        return jdbc.query("SELECT o.id, o.numero, c.nome AS cliente_nome, c.nome_cif AS cliente_nome_cif, o.descricao, o.descricao_cif, o.status, o.valor_total"
+        return jdbc.query("SELECT o.id, o.numero, c.nome_cif AS cliente_nome_cif, o.descricao_cif, o.status, o.valor_total"
                 + " FROM orcamentos o JOIN clientes c ON c.id = o.cliente_id WHERE o.ativo"
                 + " ORDER BY o.atualizado_em DESC, o.numero DESC LIMIT ?",
                 (rs, n) -> new OrcamentoResumoDTO(rs.getLong("id"), String.format("#%04d", rs.getInt("numero")),
-                        cifrador.ler(rs.getString("cliente_nome_cif"), rs.getString("cliente_nome")),
-                        cifrador.ler(rs.getString("descricao_cif"), rs.getString("descricao")), rs.getString("status"),
+                        cifrador.decifrar(rs.getString("cliente_nome_cif")),
+                        cifrador.decifrar(rs.getString("descricao_cif")), rs.getString("status"),
                         rs.getBigDecimal("valor_total").setScale(2, java.math.RoundingMode.HALF_UP)),
                 limite);
     }

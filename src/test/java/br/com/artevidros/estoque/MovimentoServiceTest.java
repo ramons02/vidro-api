@@ -30,7 +30,7 @@ class MovimentoServiceTest extends EstoqueTesteBase {
         assertThat(m.get("quantidade")).isEqualTo(new java.math.BigDecimal("4.000"));
         assertThat(m.get("observacao")).isEqualTo("Obra exemplo");
         assertThat(m.get("usuario_id")).isEqualTo(
-                jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", Long.class, DONO));
+                idDoUsuario(DONO));
         assertThat(m.get("data_movimento")).isNotNull();
     }
 
