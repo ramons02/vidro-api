@@ -1,6 +1,7 @@
 package br.com.artevidros.business.fornecedores;
 
 import br.com.artevidros.core.dtos.BaseDTO;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.OffsetDateTime;
 import java.util.List;
 import lombok.Getter;
@@ -15,6 +16,11 @@ public class FornecedorDTO extends BaseDTO {
     private String whatsapp;
     private String telefoneFormatado;
     private String whatsappFormatado;
+    /** Só nas listas (LGPD, HU-32 FR-007): o contato completo fica no detalhe. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String telefoneMascarado;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String whatsappMascarado;
     private List<CategoriaFornecedor> categorias;
     private String descricao;
     private int prazoMedioDias;

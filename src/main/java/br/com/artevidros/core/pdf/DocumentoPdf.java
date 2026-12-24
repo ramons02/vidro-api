@@ -20,6 +20,9 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
  * com a página. Quebra linhas e páginas sem cortar texto. Cada instância gera um único arquivo, em memória.
  */
 public final class DocumentoPdf {
+    /** Aviso curto de privacidade dos documentos com dado pessoal (HU-32, FR-022): finalidade e canal do titular. */
+    public static final String AVISO_PRIVACIDADE = "Seus dados pessoais são usados só para elaborar e cumprir este documento (LGPD)."
+            + " Para exercer seus direitos de titular, fale com a Arte Vidros.";
     public static final String SLOGAN = "Tudo em vidros em um só lugar";
 
     private static final Color INDIGO = new Color(0x10, 0x00, 0x72);
@@ -36,6 +39,7 @@ public final class DocumentoPdf {
     private final PDDocument doc = new PDDocument();
     private final String nomeEmpresa;
     private final String rotuloRodape;
+    private boolean comAvisoPrivacidade;
     private PDImageXObject logo;
     private PDPageContentStream cs;
     private float y;
@@ -44,6 +48,12 @@ public final class DocumentoPdf {
     public DocumentoPdf(String nomeEmpresa, String rotuloRodape) {
         this.nomeEmpresa = nomeEmpresa;
         this.rotuloRodape = rotuloRodape;
+    }
+
+    /** Inclui o aviso de privacidade no rodapé de todas as páginas. */
+    public DocumentoPdf avisoPrivacidade() {
+        this.comAvisoPrivacidade = true;
+        return this;
     }
 
     /** Primeira página: logo, nome da empresa, slogan, título e uma linha de detalhe à direita. */
@@ -158,6 +168,9 @@ public final class DocumentoPdf {
                 escrever(c, normal, 8, CINZA, MARGEM, 34, nomeEmpresa + " - " + SLOGAN);
                 String dir = rotuloRodape + " - página " + (i + 1) + " de " + total;
                 escrever(c, normal, 8, CINZA, LARGURA - MARGEM - largura(normal, 8, dir), 34, dir);
+                if (comAvisoPrivacidade) {
+                    escrever(c, normal, 6.5f, CINZA, MARGEM, 22, AVISO_PRIVACIDADE);
+                }
             }
         }
     }

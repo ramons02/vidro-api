@@ -47,9 +47,19 @@ public class ClienteService extends GenericService<ClienteModel, ClienteDTO, ICl
     public List<ClienteDTO> buscar(String busca, boolean incluirDesativados) {
         String termo = NormalizacaoCliente.paraBusca(busca);
         String digitos = NormalizacaoCliente.digitosDaBusca(busca);
+        String email = busca != null && busca.contains("@") ? NormalizacaoCliente.email(busca) : null;
         String doc = DocumentoFiscal.normalizar(busca);
-        String indice = doc != null && DocumentoFiscal.valido(doc) ? cifrador.indice(ClienteRepositoryImpl.CONTEXTO_DOCUMENTO, doc) : null;
-        return repository.buscar(termo, digitos, indice, incluirDesativados).stream().map(mapper::resumo).toList();
+        List<String> indicesDocumento = doc != null && DocumentoFiscal.valido(doc)
+                ? cifrador.indices(ClienteRepositoryImpl.CONTEXTO_DOCUMENTO, doc) : List.of();
+        return repository.buscar(termo, cifrador.indices(ClienteRepositoryImpl.CONTEXTO_TELEFONE, digitos),
+                cifrador.indices(ClienteRepositoryImpl.CONTEXTO_EMAIL, email), indicesDocumento, incluirDesativados)
+                .stream().map(mapper::resumo).toList();
+    }
+
+    @Override
+    public String documento(Long id) {
+        String documento = buscarOuNaoEncontrado(id).getDocumento();
+        return documento == null ? "" : documento;
     }
 
     @Override
@@ -85,7 +95,9 @@ public class ClienteService extends GenericService<ClienteModel, ClienteDTO, ICl
         mapper.aplicar(c, req);
         validation.validar(c);
         repository.atualizar(c);
-        return mapper.toDto(c);
+        ClienteDTO dto = mapper.toDto(c);
+        dto.setDocumentosJaEmitidos(repository.contarDocumentosEmitidos(id));
+        return dto;
     }
 
     @Override

@@ -1,32 +1,37 @@
 package br.com.artevidros.business.clientes;
 
 import br.com.artevidros.core.helpers.IGenericMapper;
+import br.com.artevidros.core.helpers.Mascaras;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ClienteMapper implements IGenericMapper<ClienteModel, ClienteDTO> {
 
-    /** Detalhe e retorno de gravação: traz os dados fiscais completos. */
+    /** Detalhe e retorno de gravação: contato completo e documento mascarado (o completo vem de {@code /documento}). */
     @Override
     public ClienteDTO toDto(ClienteModel model) {
         ClienteDTO dto = resumo(model);
-        dto.setDocumento(model.getDocumento());
+        dto.setTelefone(model.getTelefone());
+        dto.setEmail(model.getEmail());
+        dto.setEndereco(model.getEndereco());
+        dto.setTelefoneMascarado(null);
+        dto.setEmailMascarado(null);
+        dto.setDocumentoMascarado(Mascaras.documento(model.getDocumento()));
         dto.setNumero(model.getNumero());
         dto.setBairro(model.getBairro());
         dto.setCep(model.getCep());
         return dto;
     }
 
-    /** Lista e cópia local: só o tipo do documento, sem o número, e sem número, bairro nem CEP (LGPD, FR-004). */
+    /** Lista e busca: contato mascarado, só o tipo do documento, sem endereço, número, bairro nem CEP (LGPD, FR-004, FR-007). */
     public ClienteDTO resumo(ClienteModel model) {
         ClienteDTO dto = new ClienteDTO();
         dto.setId(model.getId());
         dto.setAtivo(model.isAtivo());
         dto.setNome(model.getNome());
-        dto.setTelefone(model.getTelefone());
-        dto.setEmail(model.getEmail());
-        dto.setEndereco(model.getEndereco());
+        dto.setTelefoneMascarado(Mascaras.telefone(model.getTelefone()));
+        dto.setEmailMascarado(Mascaras.email(model.getEmail()));
         dto.setCidade(model.getCidade());
         dto.setIdLocal(model.getIdLocal());
         dto.setTipoDocumento(DocumentoFiscal.tipo(model.getDocumento()));

@@ -8,8 +8,11 @@ public interface IClienteService extends IGenericService<ClienteDTO> {
     /** Resultado do cadastro: {@code criado} é falso quando o {@code idLocal} já existia (reenvio da fila). */
     record ResultadoCadastro(ClienteDTO cliente, boolean criado) {}
 
-    /** Lista ordenada por nome; {@code busca} filtra por nome (sem acento nem caixa) e por telefone (só números). */
+    /** Lista ordenada por nome; {@code busca} filtra por trecho do nome (sem acento nem caixa) e por telefone, e-mail ou documento exatos. */
     List<ClienteDTO> buscar(String busca, boolean incluirDesativados);
+
+    /** Documento completo (CPF ou CNPJ normalizado); só a rota própria, com no-store, o expõe (FR-007). */
+    String documento(Long id);
 
     ResultadoCadastro cadastrar(ClienteRequest req);
 

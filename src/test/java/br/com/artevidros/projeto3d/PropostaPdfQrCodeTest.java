@@ -50,7 +50,7 @@ class PropostaPdfQrCodeTest extends Projeto3dTesteBase {
     void pdfGravadoNoEnvioTrazOQrCodeDoLink() throws Exception {
         long id = orcamentoMisto();
         assertThat(status(enviarBruto(id))).isEqualTo(200);
-        byte[] gravado = Files.readAllBytes(arquivoDoPdf(id));
+        byte[] gravado = conteudoDoPdf(id);
         assertThat(qrCodesDoPdf(gravado)).containsExactly(urlEsperada(tokenVigente(id)));
         assertThat(textoDoPdf(gravado)).contains("Veja em 3D");
     }

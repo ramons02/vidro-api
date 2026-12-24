@@ -48,7 +48,8 @@ public class UsuarioService extends GenericService<UsuarioModel, UsuarioListaDTO
 
     @Override
     protected Map<String, String> mensagensDeDuplicidade() {
-        return Map.of("uk_usuarios_email", "Já existe um usuário com esse e-mail.");
+        return Map.of("uk_usuarios_email", "Já existe um usuário com esse e-mail.", "uk_usuarios_email_idx",
+                "Já existe um usuário com esse e-mail.");
     }
 
     @Override

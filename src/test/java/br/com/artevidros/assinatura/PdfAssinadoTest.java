@@ -47,7 +47,7 @@ class PdfAssinadoTest extends AssinaturaTesteBase {
         assertThat(texto).contains("Assinado eletronicamente em " + dto.get("assinadoEmTexto").asString())
                 .contains("Maria Fernandes").contains(dto.get("codigoVerificacao").asString());
         assertThat(imagens(depois)).isEqualTo(imagensAntes + 1);
-        assertThat(depois).isEqualTo(Files.readAllBytes(arquivoDoPdf(id)));
+        assertThat(depois).isEqualTo(conteudoDoPdf(id));
         String hashGravado = jdbc.queryForObject("SELECT hash_sha256 FROM propostas_pdf WHERE orcamento_id = ? AND versao = 2",
                 String.class, id).trim();
         assertThat(hashGravado).isEqualTo(sha256(depois));

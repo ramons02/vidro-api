@@ -70,7 +70,7 @@ class BaseSincronizacaoTest extends SincronizacaoTesteBase {
 
     @Test
     void clienteTrazSoONecessario() throws Exception {
-        jdbc.update("UPDATE clientes SET email = 'a@exemplo.com.br', telefone = '31900000000' WHERE id = ?", clienteId);
+        jdbc.update("UPDATE clientes SET email = 'a@exemplo.com.br', telefone = '31900000000', email_cif = NULL, telefone_cif = NULL WHERE id = ?", clienteId);
         JsonNode c = base(null).get("clientes").get(0);
         assertThat(c.propertyNames()).containsExactlyInAnyOrder("id", "nome", "telefone", "endereco", "cidade", "tipoDocumento");
     }

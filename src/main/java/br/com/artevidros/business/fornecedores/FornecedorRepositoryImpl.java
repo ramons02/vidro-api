@@ -1,6 +1,7 @@
 package br.com.artevidros.business.fornecedores;
 
 import br.com.artevidros.core.repositories.AbstractRepository;
+import br.com.artevidros.core.seguranca.CifradorCampo;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -22,14 +23,17 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
             + " (SELECT string_agg(c.categoria, ',') FROM fornecedor_categorias c WHERE c.fornecedor_id = f.id) AS cats"
             + " FROM fornecedores f";
 
-    private static final RowMapper<FornecedorModel> MAPPER = (rs, n) -> {
+    private final CifradorCampo cifrador;
+    private final RowMapper<FornecedorModel> mapper = this::mapear;
+
+    private FornecedorModel mapear(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         FornecedorModel m = new FornecedorModel();
         m.setId(rs.getLong("id"));
         m.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
         m.setAtivo(rs.getBoolean("ativo"));
         m.setNome(rs.getString("nome"));
-        m.setTelefone(rs.getString("telefone"));
-        m.setWhatsapp(rs.getString("whatsapp"));
+        m.setTelefone(cifrador.ler(rs.getString("telefone_cif"), rs.getString("telefone")));
+        m.setWhatsapp(cifrador.ler(rs.getString("whatsapp_cif"), rs.getString("whatsapp")));
         m.setDescricao(rs.getString("descricao"));
         m.setPrazoMedioDias(rs.getInt("prazo_medio_dias"));
         m.setUsos(rs.getLong("usos"));
@@ -42,10 +46,11 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
         }
         m.setCategorias(cats);
         return m;
-    };
+    }
 
-    public FornecedorRepositoryImpl(JdbcTemplate jdbc) {
+    public FornecedorRepositoryImpl(JdbcTemplate jdbc, CifradorCampo cifrador) {
         super(jdbc);
+        this.cifrador = cifrador;
     }
 
     @Override
@@ -55,7 +60,7 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
 
     @Override
     protected RowMapper<FornecedorModel> getRowMapper() {
-        return MAPPER;
+        return mapper;
     }
 
     @Override
@@ -65,7 +70,7 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
 
     @Override
     public Optional<FornecedorModel> buscarPorId(Long id) {
-        return jdbc.query(SELECT + " WHERE f.id = ?", MAPPER, id).stream().findFirst();
+        return jdbc.query(SELECT + " WHERE f.id = ?", mapper, id).stream().findFirst();
     }
 
     @Override
@@ -91,7 +96,7 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
             args.add(categoria.name());
         }
         sql.append(" ORDER BY lower(f.nome), f.id");
-        return jdbc.query(sql.toString(), MAPPER, args.toArray());
+        return jdbc.query(sql.toString(), mapper, args.toArray());
     }
 
     @Override
@@ -104,9 +109,10 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
     @Override
     @Transactional
     public FornecedorModel salvar(FornecedorModel m) {
-        Long id = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone, whatsapp, descricao, prazo_medio_dias, ativo)"
-                + " VALUES (?, ?, ?, ?, ?, ?) RETURNING id", Long.class, m.getNome(), m.getTelefone(), m.getWhatsapp(),
-                m.getDescricao(), m.getPrazoMedioDias(), m.isAtivo());
+        Long id = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone, whatsapp, descricao, prazo_medio_dias, ativo,"
+                + " telefone_cif, whatsapp_cif) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class, m.getNome(),
+                m.getTelefone(), m.getWhatsapp(), m.getDescricao(), m.getPrazoMedioDias(), m.isAtivo(),
+                cifrador.cifrar(m.getTelefone()), cifrador.cifrar(m.getWhatsapp()));
         m.setId(id);
         gravarCategorias(id, m.getCategorias());
         return m;
@@ -115,9 +121,10 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
     @Override
     @Transactional
     public void atualizar(FornecedorModel m) {
-        jdbc.update("UPDATE fornecedores SET nome = ?, telefone = ?, whatsapp = ?, descricao = ?, prazo_medio_dias = ?"
-                + " WHERE id = ?", m.getNome(), m.getTelefone(), m.getWhatsapp(), m.getDescricao(),
-                m.getPrazoMedioDias(), m.getId());
+        jdbc.update("UPDATE fornecedores SET nome = ?, telefone = ?, whatsapp = ?, descricao = ?, prazo_medio_dias = ?,"
+                + " telefone_cif = ?, whatsapp_cif = ? WHERE id = ?", m.getNome(), m.getTelefone(), m.getWhatsapp(),
+                m.getDescricao(), m.getPrazoMedioDias(), cifrador.cifrar(m.getTelefone()),
+                cifrador.cifrar(m.getWhatsapp()), m.getId());
         jdbc.update("DELETE FROM fornecedor_categorias WHERE fornecedor_id = ?", m.getId());
         gravarCategorias(m.getId(), m.getCategorias());
     }

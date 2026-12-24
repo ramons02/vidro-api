@@ -37,7 +37,7 @@ class WhatsappProjeto3dTest extends Projeto3dTesteBase {
         String url3d = urlEsperada(tokenVigente(id));
         assertThat(envio.get("mensagem").asString()).endsWith("\nVeja em 3D: " + url3d);
         assertThat(envio.get("urlWhatsapp").asString()).contains("Veja%20em%203D");
-        assertThat(qrCodesDoPdf(java.nio.file.Files.readAllBytes(arquivoDoPdf(id)))).containsExactly(url3d);
+        assertThat(qrCodesDoPdf(conteudoDoPdf(id))).containsExactly(url3d);
     }
 
     @Test

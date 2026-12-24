@@ -16,4 +16,7 @@ public interface IOperacaoSincronizadaRepository {
 
     /** Orçamentos cuja edição outro aparelho substituiu por uma mais recente depois de {@code desde}. */
     List<Long> orcamentosSubstituidosPorOutroAparelho(OffsetDateTime desde, UUID dispositivoId, String mensagem);
+
+    /** Apaga as operações guardadas antes do limite (retenção de 30 dias, LGPD). */
+    int apagarAnterioresA(java.time.OffsetDateTime limite);
 }

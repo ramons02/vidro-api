@@ -68,7 +68,7 @@ public abstract class AgendamentoTesteBase extends PlanoCorteTesteBase {
     /** Orçamento Aprovado de um cliente novo (telefone preenchido para o envio). */
     protected long obraDe(String cliente, String descricao, String valor) throws Exception {
         long c = cadastrarCliente(cliente);
-        jdbc.update("UPDATE clientes SET telefone = '31988221010' WHERE id = ?", c);
+        jdbc.update("UPDATE clientes SET telefone = '31988221010', telefone_cif = NULL, telefone_idx = NULL WHERE id = ?", c);
         long id = criar(corpoOrcamento(c, descricao, null, umItem())).get("id").asLong();
         enviar(id);
         chamar(post("/api/orcamentos/" + id + "/aprovar"));

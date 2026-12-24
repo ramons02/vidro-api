@@ -113,6 +113,7 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
                 String direita = "Proposta " + p.numeroFormatado() + " - página " + (i + 1) + " de " + total;
                 texto(cs, normal, 8, CINZA, MARGEM, 34, esquerda);
                 direita(cs, normal, 8, CINZA, COL_VALOR, 34, direita);
+                texto(cs, normal, 6.5f, CINZA, MARGEM, 22, br.com.artevidros.core.pdf.DocumentoPdf.AVISO_PRIVACIDADE);
             }
         }
     }

@@ -29,7 +29,7 @@ public abstract class FinanceiroTesteBase extends PlanoCorteTesteBase {
     /** Obra de um cliente novo, com descrição e valor total. */
     protected long obraDe(String cliente, String descricao, String valor) throws Exception {
         long c = cadastrarCliente(cliente);
-        jdbc.update("UPDATE clientes SET telefone = '31988221010' WHERE id = ?", c);
+        jdbc.update("UPDATE clientes SET telefone = '31988221010', telefone_cif = NULL WHERE id = ?", c);
         long id = criar(corpoOrcamento(c, descricao, null, umItem())).get("id").asLong();
         enviar(id);
         chamar(post("/api/orcamentos/" + id + "/aprovar"));

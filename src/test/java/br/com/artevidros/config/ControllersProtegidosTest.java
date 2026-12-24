@@ -49,4 +49,14 @@ class ControllersProtegidosTest {
         assertThat(regra.value()).isEqualTo("hasRole('ADMIN')");
         assertThat(PUBLICOS).doesNotContain("ResumoFiscalController");
     }
+
+    /** HU-32: as rotas de privacidade e direitos do titular exigem Administrador e não são públicas. */
+    @Test
+    void privacidadeExigeAdministrador() {
+        PreAuthorize regra = br.com.artevidros.business.privacidade.PrivacidadeController.class
+                .getAnnotation(PreAuthorize.class);
+        assertThat(regra).isNotNull();
+        assertThat(regra.value()).isEqualTo("hasRole('ADMIN')");
+        assertThat(PUBLICOS).doesNotContain("PrivacidadeController");
+    }
 }
