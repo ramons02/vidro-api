@@ -27,7 +27,7 @@ class FaturamentoRotasTest extends FaturamentoTesteBase {
 
     @Test
     void limiteDoAnoMudaOPercentual() throws Exception {
-        obra("40500.00", "2026-05-05");
+        recebido("40500.00", "2026-05-05");
         assertThat(faturamento("").get("percentual").asString()).isEqualTo("50.0");
         MvcResult r = chamarJson(put("/api/faturamento/limites/2026"), "{\"valor\":\"50000.00\"}");
         assertThat(status(r)).isEqualTo(200);

@@ -6,12 +6,13 @@ import br.com.artevidros.inicio.InicioTesteBase;
 import org.junit.jupiter.api.BeforeEach;
 import tools.jackson.databind.JsonNode;
 
-/** Base dos testes da HU-31: relógio fixo em 23/12/2026 e limites na carga inicial. */
+/** Base dos testes da HU-31: relógio fixo em 23/12/2026, limites na carga inicial e sem abertura configurada. */
 public abstract class FaturamentoTesteBase extends InicioTesteBase {
 
     @BeforeEach
     void limitesIniciais() {
         jdbc.update("DELETE FROM vendas_externas");
+        jdbc.update("DELETE FROM configuracao_mei");
         jdbc.update("DELETE FROM limites_mei");
         jdbc.update("INSERT INTO limites_mei (ano, valor) VALUES (2026, 81000.00), (2027, 110000.00), (2028, 140000.00)");
     }
@@ -20,13 +21,16 @@ public abstract class FaturamentoTesteBase extends InicioTesteBase {
         return corpo(chamar(get("/api/faturamento" + query))).get("dados");
     }
 
-    /** Orçamento aprovado com data de conclusão (ou sem, se nula). */
-    protected long obra(String valor, String conclusao) {
-        long id = aprovadoEm(valor, "2026-03-10T12:00:00-03:00");
-        if (conclusao != null) {
-            jdbc.update("UPDATE orcamentos SET data_conclusao = ?::date WHERE id = ?", conclusao, id);
-        }
-        return id;
+    /** Lançamento financeiro direto no banco, sobre um orçamento aprovado novo. */
+    protected void lancamento(String tipo, String situacao, String valor, String data, String vencimento) {
+        long orc = aprovadoEm("50000.00", "2026-03-10T12:00:00-03:00");
+        jdbc.update("INSERT INTO lancamentos_financeiros (orcamento_id, tipo, situacao, data_lancamento, vencimento, valor, usuario_id)"
+                + " VALUES (?, ?, ?, ?::date, ?::date, ?::numeric, ?)", orc, tipo, situacao, data, vencimento, valor, usuarioId());
+    }
+
+    /** Receita recebida (REALIZADO) na data informada. */
+    protected void recebido(String valor, String data) {
+        lancamento("RECEITA", "REALIZADO", valor, data, null);
     }
 
     protected void externa(String data, String valor) {

@@ -19,15 +19,30 @@ public class FaturamentoRepositoryImpl implements IFaturamentoRepository {
     }
 
     @Override
-    public Optional<LimiteAplicavel> limiteAplicavel(int ano) {
-        return jdbc.query("SELECT ano, valor FROM limites_mei WHERE ativo AND ano <= ? ORDER BY ano DESC LIMIT 1",
-                (rs, n) -> new LimiteAplicavel(rs.getInt("ano"), rs.getBigDecimal("valor")), ano).stream().findFirst();
+    public Optional<LimiteAplicavel> limiteAplicavel(int ano, LocalDate referencia) {
+        return jdbc.query("SELECT ano, valor, vigencia_inicio FROM limites_mei WHERE ativo AND ano <= ?"
+                + " AND COALESCE(vigencia_inicio, make_date(ano, 1, 1)) <= ?"
+                + " ORDER BY COALESCE(vigencia_inicio, make_date(ano, 1, 1)) DESC LIMIT 1",
+                (rs, n) -> new LimiteAplicavel(rs.getInt("ano"), rs.getBigDecimal("valor"),
+                        rs.getObject("vigencia_inicio", LocalDate.class)), ano, referencia).stream().findFirst();
     }
 
     @Override
-    public void salvarLimite(int ano, BigDecimal valor) {
-        jdbc.update("INSERT INTO limites_mei (ano, valor) VALUES (?, ?) ON CONFLICT (ano) DO UPDATE SET valor = EXCLUDED.valor,"
-                + " ativo = true", ano, valor);
+    public void salvarLimite(int ano, BigDecimal valor, LocalDate vigenciaInicio) {
+        jdbc.update("INSERT INTO limites_mei (ano, valor, vigencia_inicio) VALUES (?, ?, ?) ON CONFLICT (ano) DO UPDATE SET"
+                + " valor = EXCLUDED.valor, vigencia_inicio = EXCLUDED.vigencia_inicio, ativo = true", ano, valor, vigenciaInicio);
+    }
+
+    @Override
+    public Optional<LocalDate> buscarAbertura() {
+        return jdbc.query("SELECT data_abertura FROM configuracao_mei WHERE unico AND data_abertura IS NOT NULL",
+                (rs, n) -> rs.getObject("data_abertura", LocalDate.class)).stream().findFirst();
+    }
+
+    @Override
+    public void salvarAbertura(LocalDate dataAbertura) {
+        jdbc.update("INSERT INTO configuracao_mei (data_abertura) VALUES (?) ON CONFLICT (unico) DO UPDATE SET"
+                + " data_abertura = EXCLUDED.data_abertura", dataAbertura);
     }
 
     @Override
