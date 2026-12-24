@@ -336,7 +336,7 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
                 texto(cs, normal, 10, CINZA, rotulo, y, "Desconto");
                 direita(cs, normal, 10, Color.BLACK, COL_VALOR - 6, y, "- " + FormatoProposta.moeda(p.desconto()));
             }
-            y -= 24;
+            y -= 28;
             cs.setNonStrokingColor(CIANO);
             cs.addRect(rotulo - 6, y - 8, COL_VALOR - rotulo + 6, 26);
             cs.fill();
