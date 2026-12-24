@@ -164,11 +164,10 @@ public class PrivacidadeRepositoryImpl implements IPrivacidadeRepository {
 
     @Override
     public void anonimizarCliente(long id, boolean comDocumento) {
-        jdbc.update("UPDATE clientes SET nome = ?, nome_busca = ?, nome_cif = ?, nome_idx = NULL, telefone = NULL,"
-                + " telefone_cif = NULL, telefone_idx = NULL, email = NULL, email_cif = NULL, email_idx = NULL,"
-                + " endereco = NULL, endereco_cif = NULL, numero = NULL, bairro = NULL, cep = NULL, ativo = false,"
-                + " atualizado_em = now() WHERE id = ?", NOME_ANONIMIZADO, NOME_ANONIMIZADO.toLowerCase(),
-                cifrador.cifrar(NOME_ANONIMIZADO), id);
+        jdbc.update("UPDATE clientes SET nome_cif = ?, nome_idx = NULL,"
+                + " telefone_cif = NULL, telefone_idx = NULL, email_cif = NULL, email_idx = NULL,"
+                + " endereco_cif = NULL, numero = NULL, bairro = NULL, cep = NULL, ativo = false,"
+                + " atualizado_em = now() WHERE id = ?", cifrador.cifrar(NOME_ANONIMIZADO), id);
         if (comDocumento) {
             jdbc.update("UPDATE clientes SET documento = NULL, documento_idx = NULL WHERE id = ?", id);
         }
@@ -176,9 +175,8 @@ public class PrivacidadeRepositoryImpl implements IPrivacidadeRepository {
 
     @Override
     public void anonimizarFornecedor(long id, boolean comNome) {
-        jdbc.update("UPDATE fornecedores SET telefone = ?, telefone_cif = ?, whatsapp = NULL, whatsapp_cif = NULL,"
-                + " descricao = NULL, ativo = false WHERE id = ?", TELEFONE_ANONIMIZADO,
-                cifrador.cifrar(TELEFONE_ANONIMIZADO), id);
+        jdbc.update("UPDATE fornecedores SET telefone_cif = ?, whatsapp_cif = NULL,"
+                + " descricao = NULL, ativo = false WHERE id = ?", cifrador.cifrar(TELEFONE_ANONIMIZADO), id);
         if (comNome) {
             jdbc.update("UPDATE fornecedores SET nome = ? WHERE id = ?", "Fornecedor anonimizado " + id, id);
         }
@@ -187,16 +185,16 @@ public class PrivacidadeRepositoryImpl implements IPrivacidadeRepository {
     @Override
     public void anonimizarDocumentosDoCliente(long clienteId) {
         String nome = cifrador.cifrar(NOME_ANONIMIZADO);
-        jdbc.update("UPDATE contratos SET contratante_nome = ?, contratante_nome_cif = ?, contratante_complemento = NULL,"
+        jdbc.update("UPDATE contratos SET contratante_nome_cif = ?,"
                 + " contratante_complemento_cif = NULL WHERE orcamento_id IN (SELECT id FROM orcamentos WHERE cliente_id = ?)",
-                NOME_ANONIMIZADO, nome, clienteId);
-        jdbc.update("UPDATE recibos SET cliente_nome = ?, cliente_nome_cif = ? WHERE orcamento_id IN"
-                + " (SELECT id FROM orcamentos WHERE cliente_id = ?)", NOME_ANONIMIZADO, nome, clienteId);
+                nome, clienteId);
+        jdbc.update("UPDATE recibos SET cliente_nome_cif = ? WHERE orcamento_id IN"
+                + " (SELECT id FROM orcamentos WHERE cliente_id = ?)", nome, clienteId);
         byte[] marca = {0};
-        jdbc.update("UPDATE assinaturas_proposta SET assinado_por = ?, assinado_por_cif = ?, ip = '0.0.0.0', ip_cif = ?,"
-                + " aparelho = 'anonimizado', aparelho_cif = ?, imagem_png = ?, imagem_cif = ? WHERE orcamento_id IN"
-                + " (SELECT id FROM orcamentos WHERE cliente_id = ?)", NOME_ANONIMIZADO, nome, cifrador.cifrar("0.0.0.0"),
-                cifrador.cifrar("anonimizado"), marca, cifrador.cifrar(Base64.getEncoder().encodeToString(marca)), clienteId);
+        jdbc.update("UPDATE assinaturas_proposta SET assinado_por_cif = ?, ip_cif = ?,"
+                + " aparelho_cif = ?, imagem_cif = ? WHERE orcamento_id IN"
+                + " (SELECT id FROM orcamentos WHERE cliente_id = ?)", nome, cifrador.cifrar("0.0.0.0"),
+                cifrador.cifrar("anonimizado"), cifrador.cifrar(Base64.getEncoder().encodeToString(marca)), clienteId);
         jdbc.update("UPDATE clientes SET documento = NULL, documento_idx = NULL, atualizado_em = now() WHERE id = ?", clienteId);
     }
 

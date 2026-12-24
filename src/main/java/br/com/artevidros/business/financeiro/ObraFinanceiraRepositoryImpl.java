@@ -13,13 +13,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ObraFinanceiraRepositoryImpl implements IObraFinanceiraRepository {
     private static final String CONCLUIDA = "EXISTS (SELECT 1 FROM entregas_obra e WHERE e.orcamento_id = o.id AND e.ativo)";
-    private static final String SELECT = "SELECT o.id, o.numero, c.nome AS cliente, c.nome_cif AS cliente_cif, o.descricao, o.descricao_cif, o.valor_total, " + CONCLUIDA
+    private static final String SELECT = "SELECT o.id, o.numero, c.nome_cif AS cliente_cif, o.descricao_cif, o.valor_total, " + CONCLUIDA
             + " AS concluida FROM orcamentos o JOIN clientes c ON c.id = o.cliente_id"
             + " WHERE o.status = 'APROVADO' AND o.ativo";
 
     private final RowMapper<ObraFinanceira> mapper = (rs, n) -> new ObraFinanceira(rs.getLong("id"),
-            rs.getInt("numero"), this.cifrador.ler(rs.getString("cliente_cif"), rs.getString("cliente")),
-            this.cifrador.ler(rs.getString("descricao_cif"), rs.getString("descricao")),
+            rs.getInt("numero"), this.cifrador.decifrar(rs.getString("cliente_cif")),
+            this.cifrador.decifrar(rs.getString("descricao_cif")),
             rs.getObject("valor_total", BigDecimal.class), rs.getBoolean("concluida"));
 
     private final JdbcTemplate jdbc;
@@ -51,12 +51,12 @@ public class ObraFinanceiraRepositoryImpl implements IObraFinanceiraRepository {
 
     @Override
     public List<HistoricoItemDTO> historicoDoCliente(long clienteId) {
-        return jdbc.query("SELECT o.id, o.numero, o.descricao, o.descricao_cif, o.valor_total, " + CONCLUIDA + " AS concluida,"
+        return jdbc.query("SELECT o.id, o.numero, o.descricao_cif, o.valor_total, " + CONCLUIDA + " AS concluida,"
                 + " o.decidido_em FROM orcamentos o WHERE o.cliente_id = ? AND o.status = 'APROVADO' AND o.ativo"
                 + " ORDER BY o.decidido_em DESC, o.id DESC",
                 (rs, n) -> new HistoricoItemDTO(TipoHistorico.OBRA, rs.getLong("id"),
                         String.format("#%04d %s", rs.getInt("numero"),
-                                cifrador.ler(rs.getString("descricao_cif"), rs.getString("descricao"))),
+                                cifrador.decifrar(rs.getString("descricao_cif"))),
                         rs.getBoolean("concluida") ? "Concluída" : "Em andamento",
                         rs.getObject("valor_total", BigDecimal.class),
                         rs.getObject("decidido_em", OffsetDateTime.class)),

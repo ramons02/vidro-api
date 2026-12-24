@@ -70,6 +70,7 @@ class SalvarRascunhoTest extends OrcamentoTesteBase {
         String ruim = "{\"tipo\":\"VIDRO\",\"materialId\":999999,\"larguraCm\":\"10.0\",\"alturaCm\":\"10.0\",\"quantidade\":1}";
         MvcResult r = chamarJson(put("/api/orcamentos/" + id), comVersao(corpoOrcamento(clienteId, "Mudou", null, ruim), 1));
         assertThat(status(r)).isEqualTo(422);
-        assertThat(jdbc.queryForObject("SELECT descricao FROM orcamentos WHERE id = ?", String.class, id)).isEqualTo("Box de banheiro");
+        assertThat(ler(jdbc.queryForObject("SELECT descricao_cif FROM orcamentos WHERE id = ?", String.class, id)))
+                .isEqualTo("Box de banheiro");
     }
 }

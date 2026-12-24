@@ -33,7 +33,7 @@ public class LancamentoFinanceiroRepositoryImpl extends AbstractRepository<Lanca
         m.setDataLancamento(rs.getObject("data_lancamento", LocalDate.class));
         m.setVencimento(rs.getObject("vencimento", LocalDate.class));
         m.setValor(rs.getObject("valor", BigDecimal.class));
-        m.setDescricao(cifrador.ler(rs.getString("descricao_cif"), rs.getString("descricao")));
+        m.setDescricao(cifrador.decifrar(rs.getString("descricao_cif")));
         m.setUsuarioId(rs.getLong("usuario_id"));
         return m;
     }
@@ -56,18 +56,18 @@ public class LancamentoFinanceiroRepositoryImpl extends AbstractRepository<Lanca
     @Override
     public LancamentoFinanceiroModel salvar(LancamentoFinanceiroModel m) {
         m.setId(jdbc.queryForObject("INSERT INTO lancamentos_financeiros (orcamento_id, tipo, situacao, data_lancamento,"
-                + " vencimento, valor, descricao, usuario_id, descricao_cif) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                + " vencimento, valor, usuario_id, descricao_cif) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
                 Long.class, m.getOrcamentoId(), m.getTipo().name(), m.getSituacao().name(), m.getDataLancamento(),
-                m.getVencimento(), m.getValor(), m.getDescricao(), m.getUsuarioId(), cifrador.cifrar(m.getDescricao())));
+                m.getVencimento(), m.getValor(), m.getUsuarioId(), cifrador.cifrar(m.getDescricao())));
         return m;
     }
 
     @Override
     public void atualizar(LancamentoFinanceiroModel m) {
         jdbc.update("UPDATE lancamentos_financeiros SET orcamento_id = ?, tipo = ?, situacao = ?, data_lancamento = ?,"
-                + " vencimento = ?, valor = ?, descricao = ?, descricao_cif = ? WHERE id = ?", m.getOrcamentoId(),
+                + " vencimento = ?, valor = ?, descricao_cif = ? WHERE id = ?", m.getOrcamentoId(),
                 m.getTipo().name(), m.getSituacao().name(), m.getDataLancamento(), m.getVencimento(), m.getValor(),
-                m.getDescricao(), cifrador.cifrar(m.getDescricao()), m.getId());
+                cifrador.cifrar(m.getDescricao()), m.getId());
     }
 
     @Override
@@ -92,29 +92,29 @@ public class LancamentoFinanceiroRepositoryImpl extends AbstractRepository<Lanca
 
     @Override
     public List<LinhaObra> porObra(LocalDate de, LocalDate ate) {
-        return jdbc.query("SELECT o.id, o.numero, c.nome AS cliente, c.nome_cif AS cliente_cif, o.descricao, o.descricao_cif,"
+        return jdbc.query("SELECT o.id, o.numero, c.nome_cif AS cliente_cif, o.descricao_cif,"
                 + " COALESCE(SUM(l.valor) FILTER (WHERE l.tipo = 'RECEITA'), 0) AS receita,"
                 + " COALESCE(SUM(l.valor) FILTER (WHERE l.tipo = 'DESPESA'), 0) AS custo"
                 + " FROM lancamentos_financeiros l JOIN orcamentos o ON o.id = l.orcamento_id"
                 + " JOIN clientes c ON c.id = o.cliente_id WHERE" + REALIZADO_NO_PERIODO
-                + " GROUP BY o.id, o.numero, c.nome, c.nome_cif, o.descricao, o.descricao_cif ORDER BY o.numero",
-                (rs, n) -> new LinhaObra(rs.getLong("id"), rs.getInt("numero"), cifrador.ler(rs.getString("cliente_cif"), rs.getString("cliente")),
-                        cifrador.ler(rs.getString("descricao_cif"), rs.getString("descricao")), rs.getObject("receita", BigDecimal.class),
+                + " GROUP BY o.id, o.numero, c.nome_cif, o.descricao_cif ORDER BY o.numero",
+                (rs, n) -> new LinhaObra(rs.getLong("id"), rs.getInt("numero"), cifrador.decifrar(rs.getString("cliente_cif")),
+                        cifrador.decifrar(rs.getString("descricao_cif")), rs.getObject("receita", BigDecimal.class),
                         rs.getObject("custo", BigDecimal.class)),
                 de, ate);
     }
 
     @Override
     public List<LinhaSaldo> saldos() {
-        return jdbc.query("SELECT o.id, o.numero, c.nome AS cliente, c.nome_cif AS cliente_cif, o.descricao, o.descricao_cif, o.valor_total,"
+        return jdbc.query("SELECT o.id, o.numero, c.nome_cif AS cliente_cif, o.descricao_cif, o.valor_total,"
                 + " COALESCE((SELECT SUM(l.valor) FROM lancamentos_financeiros l WHERE l.orcamento_id = o.id AND l.ativo"
                 + " AND l.tipo = 'RECEITA' AND l.situacao = 'REALIZADO'), 0) AS recebido,"
                 + " (SELECT MIN(l.vencimento) FROM lancamentos_financeiros l WHERE l.orcamento_id = o.id AND l.ativo"
                 + " AND l.tipo = 'RECEITA' AND l.situacao = 'PREVISTO') AS proximo_vencimento"
                 + " FROM orcamentos o JOIN clientes c ON c.id = o.cliente_id WHERE o.status = 'APROVADO' AND o.ativo"
                 + " ORDER BY o.numero",
-                (rs, n) -> new LinhaSaldo(rs.getLong("id"), rs.getInt("numero"), cifrador.ler(rs.getString("cliente_cif"), rs.getString("cliente")),
-                        cifrador.ler(rs.getString("descricao_cif"), rs.getString("descricao")), rs.getObject("valor_total", BigDecimal.class),
+                (rs, n) -> new LinhaSaldo(rs.getLong("id"), rs.getInt("numero"), cifrador.decifrar(rs.getString("cliente_cif")),
+                        cifrador.decifrar(rs.getString("descricao_cif")), rs.getObject("valor_total", BigDecimal.class),
                         rs.getObject("recebido", BigDecimal.class), rs.getObject("proximo_vencimento", LocalDate.class)));
     }
 

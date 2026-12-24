@@ -47,7 +47,7 @@ class SegurancaTest extends FinanceiroTesteBase {
     @Test
     void nomeEDadosDoClienteNaoAparecemNoLog(CapturedOutput saida) throws Exception {
         long a = obraDe("Zuleica Quaresma", "Janela", "3150.00");
-        jdbc.update("UPDATE clientes SET telefone = '31977776666', telefone_cif = NULL WHERE nome = 'Zuleica Quaresma'");
+        jdbc.update("UPDATE clientes SET telefone_cif = ?", cif("31977776666"));
         lancar(a, "RECEITA", hoje().toString(), "100.00");
         lancarBruto(a, "RECEITA", "REALIZADO", hoje().toString(), null, "-1");
         resumo(null, null);

@@ -1,6 +1,7 @@
 package br.com.artevidros.auth;
 
 import br.com.artevidros.business.usuarios.IUsuarioService;
+import br.com.artevidros.core.seguranca.CifradorCampo;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,6 +46,24 @@ public abstract class IntegracaoBase {
 
     @Autowired
     protected EnviadorEmailFake emails;
+    @Autowired
+    protected CifradorCampo cifradorDeTeste;
+
+    /** Valor cifrado como a aplicação grava (os dados pessoais nunca ficam em claro no banco). */
+    protected String cif(String valor) {
+        return cifradorDeTeste.cifrar(valor);
+    }
+
+    /** Valor decifrado de uma coluna cifrada lida direto do banco. */
+    protected String ler(String cifrado) {
+        return cifradorDeTeste.decifrar(cifrado);
+    }
+
+    /** Id do usuário pelo e-mail, via índice cego (a coluna em claro não existe). */
+    protected long idDoUsuario(String email) {
+        return jdbc.queryForObject("SELECT id FROM usuarios WHERE email_idx = ?", Long.class,
+                cifradorDeTeste.indice("usuario.email", email));
+    }
 
     @BeforeEach
     void limparBanco() {
@@ -86,8 +105,9 @@ public abstract class IntegracaoBase {
     /** Cria um usuário ativo com senha definitiva. */
     protected long criarUsuario(String email, String senha) {
         usuarios.criarAdministrador("Usuário Teste", email, senha);
-        jdbc.update("UPDATE usuarios SET senha_provisoria = false, senha_provisoria_expira_em = NULL WHERE email = ?", email);
-        return jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", Long.class, email);
+        long id = idDoUsuario(email);
+        jdbc.update("UPDATE usuarios SET senha_provisoria = false, senha_provisoria_expira_em = NULL WHERE id = ?", id);
+        return id;
     }
 
     /** Faz login e devolve o token de acesso (a conta deve existir e a senha estar correta). */

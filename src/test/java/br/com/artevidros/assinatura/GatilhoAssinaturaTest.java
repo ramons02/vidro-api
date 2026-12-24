@@ -14,7 +14,7 @@ class GatilhoAssinaturaTest extends AssinaturaTesteBase {
         long id = orcamentoEnviado();
         assinar(id);
         jdbc.update("UPDATE assinaturas_proposta SET assinado_por_cif = 'x', ip_cif = 'y', aparelho_cif = 'z',"
-                + " imagem_cif = 'w', assinado_por = NULL, ip = NULL, aparelho = NULL, imagem_png = NULL"
+                + " imagem_cif = 'w'"
                 + " WHERE orcamento_id = ?", id);
         assertThat(jdbc.queryForObject("SELECT assinado_por_cif FROM assinaturas_proposta WHERE orcamento_id = ?",
                 String.class, id)).isEqualTo("x");

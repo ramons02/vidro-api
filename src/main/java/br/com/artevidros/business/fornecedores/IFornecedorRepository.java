@@ -15,4 +15,7 @@ public interface IFornecedorRepository extends IGenericRepository<FornecedorMode
 
     /** Material ativo vinculado mais envios de têmpera registrados. */
     long contarUsos(long id);
+
+    /** Documentos já emitidos ao fornecedor (envios de têmpera): a correção do cadastro não os altera (HU-32, FR-019). */
+    int contarDocumentosEmitidos(long id);
 }

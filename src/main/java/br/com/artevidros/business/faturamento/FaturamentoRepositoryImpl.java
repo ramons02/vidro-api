@@ -14,7 +14,7 @@ public class FaturamentoRepositoryImpl implements IFaturamentoRepository {
     private final JdbcTemplate jdbc;
     private final RowMapper<VendaExternaDTO> mapper = (rs, n) -> new VendaExternaDTO(rs.getLong("id"),
             rs.getObject("data_venda", LocalDate.class), rs.getBigDecimal("valor"),
-            this.cifrador.ler(rs.getString("descricao_cif"), rs.getString("descricao")));
+            this.cifrador.decifrar(rs.getString("descricao_cif")));
     private CifradorCampo cifrador;
 
     public FaturamentoRepositoryImpl(JdbcTemplate jdbc, CifradorCampo cifrador) {
@@ -51,15 +51,15 @@ public class FaturamentoRepositoryImpl implements IFaturamentoRepository {
 
     @Override
     public long inserirVenda(LocalDate data, BigDecimal valor, String descricao, long usuarioId) {
-        return jdbc.queryForObject("INSERT INTO vendas_externas (data_venda, valor, descricao, usuario_id, descricao_cif)"
-                + " VALUES (?, ?, ?, ?, ?) RETURNING id", Long.class, data, valor, descricao, usuarioId,
+        return jdbc.queryForObject("INSERT INTO vendas_externas (data_venda, valor, usuario_id, descricao_cif)"
+                + " VALUES (?, ?, ?, ?) RETURNING id", Long.class, data, valor, usuarioId,
                 cifrador.cifrar(descricao));
     }
 
     @Override
     public boolean atualizarVenda(long id, LocalDate data, BigDecimal valor, String descricao) {
-        return jdbc.update("UPDATE vendas_externas SET data_venda = ?, valor = ?, descricao = ?, descricao_cif = ?"
-                + " WHERE id = ? AND ativo", data, valor, descricao, cifrador.cifrar(descricao), id) > 0;
+        return jdbc.update("UPDATE vendas_externas SET data_venda = ?, valor = ?, descricao_cif = ?"
+                + " WHERE id = ? AND ativo", data, valor, cifrador.cifrar(descricao), id) > 0;
     }
 
     @Override
@@ -69,13 +69,13 @@ public class FaturamentoRepositoryImpl implements IFaturamentoRepository {
 
     @Override
     public Optional<VendaExternaDTO> buscarVenda(long id) {
-        return jdbc.query("SELECT id, data_venda, valor, descricao, descricao_cif FROM vendas_externas WHERE id = ? AND ativo", mapper, id)
+        return jdbc.query("SELECT id, data_venda, valor, descricao_cif FROM vendas_externas WHERE id = ? AND ativo", mapper, id)
                 .stream().findFirst();
     }
 
     @Override
     public List<VendaExternaDTO> listarVendas(LocalDate inicio, LocalDate fim) {
-        return jdbc.query("SELECT id, data_venda, valor, descricao, descricao_cif FROM vendas_externas WHERE ativo AND data_venda >= ?"
+        return jdbc.query("SELECT id, data_venda, valor, descricao_cif FROM vendas_externas WHERE ativo AND data_venda >= ?"
                 + " AND data_venda < ? ORDER BY data_venda DESC, id DESC", mapper, inicio, fim);
     }
 }

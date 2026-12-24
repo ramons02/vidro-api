@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoModel> implements IAgendamentoRepository {
-    private static final String SELECT_LINHA = "SELECT a.*, c.nome AS cliente_nome, c.nome_cif AS cliente_nome_cif, o.numero AS orcamento_numero"
+    private static final String SELECT_LINHA = "SELECT a.*, c.nome_cif AS cliente_nome_cif, o.numero AS orcamento_numero"
             + " FROM agendamentos a JOIN clientes c ON c.id = a.cliente_id"
             + " LEFT JOIN orcamentos o ON o.id = a.orcamento_id WHERE a.ativo";
     private static final String ORDEM = " ORDER BY a.data, a.hora, a.id";
@@ -34,8 +34,8 @@ public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoMod
         m.setOrcamentoId(rs.wasNull() ? null : orcamento);
         m.setData(rs.getObject("data", LocalDate.class));
         m.setHora(rs.getObject("hora", LocalTime.class));
-        m.setEndereco(cifrador.ler(rs.getString("endereco_cif"), rs.getString("endereco")));
-        m.setObservacao(cifrador.ler(rs.getString("observacao_cif"), rs.getString("observacao")));
+        m.setEndereco(cifrador.decifrar(rs.getString("endereco_cif")));
+        m.setObservacao(cifrador.decifrar(rs.getString("observacao_cif")));
         m.setSituacao(SituacaoAgendamento.valueOf(rs.getString("situacao")));
         m.setCanceladoEm(rs.getObject("cancelado_em", OffsetDateTime.class));
         m.setUsuarioId(rs.getLong("usuario_id"));
@@ -45,7 +45,7 @@ public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoMod
     private Linha mapearLinha(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         int numero = rs.getInt("orcamento_numero");
         boolean semNumero = rs.wasNull();
-        return new Linha(mapear(rs, n), cifrador.ler(rs.getString("cliente_nome_cif"), rs.getString("cliente_nome")),
+        return new Linha(mapear(rs, n), cifrador.decifrar(rs.getString("cliente_nome_cif")),
                 semNumero ? null : numero);
     }
 
@@ -66,11 +66,11 @@ public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoMod
 
     @Override
     public AgendamentoModel salvar(AgendamentoModel m) {
-        m.setId(jdbc.queryForObject("INSERT INTO agendamentos (tipo, cliente_id, orcamento_id, data, hora, endereco,"
-                + " observacao, situacao, usuario_id, endereco_cif, observacao_cif)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class,
-                m.getTipo().name(), m.getClienteId(), m.getOrcamentoId(), m.getData(), m.getHora(), m.getEndereco(),
-                m.getObservacao(), m.getSituacao().name(), m.getUsuarioId(), cifrador.cifrar(m.getEndereco()),
+        m.setId(jdbc.queryForObject("INSERT INTO agendamentos (tipo, cliente_id, orcamento_id, data, hora,"
+                + " situacao, usuario_id, endereco_cif, observacao_cif)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class,
+                m.getTipo().name(), m.getClienteId(), m.getOrcamentoId(), m.getData(), m.getHora(),
+                m.getSituacao().name(), m.getUsuarioId(), cifrador.cifrar(m.getEndereco()),
                 cifrador.cifrar(m.getObservacao())));
         return m;
     }
@@ -78,8 +78,8 @@ public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoMod
     @Override
     public void atualizar(AgendamentoModel m) {
         jdbc.update("UPDATE agendamentos SET tipo = ?, cliente_id = ?, orcamento_id = ?, data = ?, hora = ?,"
-                + " endereco = ?, observacao = ?, endereco_cif = ?, observacao_cif = ? WHERE id = ?", m.getTipo().name(),
-                m.getClienteId(), m.getOrcamentoId(), m.getData(), m.getHora(), m.getEndereco(), m.getObservacao(),
+                + " endereco_cif = ?, observacao_cif = ? WHERE id = ?", m.getTipo().name(),
+                m.getClienteId(), m.getOrcamentoId(), m.getData(), m.getHora(),
                 cifrador.cifrar(m.getEndereco()), cifrador.cifrar(m.getObservacao()), m.getId());
     }
 

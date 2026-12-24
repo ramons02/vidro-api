@@ -40,7 +40,8 @@ class ListarBuscarClientesTest extends ClienteTesteBase {
         cadastrar("Ana Exemplo", null, null);
         cadastrar("Álvaro Teste", "11977776666", "São Paulo");
         cadastrar("Inativo Exemplo", null, null);
-        jdbc.update("UPDATE clientes SET ativo = false WHERE nome = 'Inativo Exemplo'");
+        jdbc.update("UPDATE clientes SET ativo = false WHERE nome_idx = ?",
+                cifradorDeTeste.indice("cliente.nome", "inativo exemplo"));
     }
 
     @Test

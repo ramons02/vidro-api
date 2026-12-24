@@ -84,7 +84,7 @@ public abstract class SincronizacaoTesteBase extends OrcamentoTesteBase {
     }
 
     protected String descricaoDe(long orcamentoId) {
-        return jdbc.queryForObject("SELECT descricao FROM orcamentos WHERE id = ?", String.class, orcamentoId);
+        return ler(jdbc.queryForObject("SELECT descricao_cif FROM orcamentos WHERE id = ?", String.class, orcamentoId));
     }
 
     protected int versaoDe(long orcamentoId) {

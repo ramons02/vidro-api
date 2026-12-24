@@ -30,7 +30,7 @@ class PropostaCongeladaTest extends PropostaTesteBase {
         long id = orcamentoMisto();
         enviar(id);
         byte[] pdfAntes = conteudoDoPdf(id);
-        jdbc.update("UPDATE clientes SET nome = 'Outro Nome', nome_cif = NULL WHERE id = ?", clienteId);
+        jdbc.update("UPDATE clientes SET nome_cif = ? WHERE id = ?", cif("Outro Nome"), clienteId);
         assertThat(pdfBruto(id).getResponse().getContentAsByteArray()).isEqualTo(pdfAntes);
     }
 }

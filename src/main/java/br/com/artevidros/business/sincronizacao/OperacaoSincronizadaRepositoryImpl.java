@@ -27,7 +27,7 @@ public class OperacaoSincronizadaRepositoryImpl implements IOperacaoSincronizada
         o.setResultado(ResultadoOperacao.valueOf(rs.getString("resultado")));
         o.setMensagem(rs.getString("mensagem"));
         o.setEditadoEm(rs.getObject("editado_em", OffsetDateTime.class));
-        o.setResposta(cifrador.ler(rs.getString("resposta_cif"), rs.getString("resposta")));
+        o.setResposta(cifrador.decifrar(rs.getString("resposta_cif")));
         return o;
     }
 
@@ -46,16 +46,16 @@ public class OperacaoSincronizadaRepositoryImpl implements IOperacaoSincronizada
     @Override
     public Optional<OperacaoSincronizadaModel> buscarPorChave(UUID chave) {
         return jdbc.query("SELECT id, data_hora_criacao, ativo, chave, dispositivo_id, tipo, orcamento_id, resultado,"
-                + " mensagem, editado_em, resposta::text AS resposta, resposta_cif FROM sincronizacao_operacoes WHERE chave = ?",
+                + " mensagem, editado_em, resposta_cif FROM sincronizacao_operacoes WHERE chave = ?",
                 mapper, chave).stream().findFirst();
     }
 
     @Override
     public void inserir(OperacaoSincronizadaModel o) {
         jdbc.update("INSERT INTO sincronizacao_operacoes (chave, dispositivo_id, tipo, orcamento_id, resultado,"
-                + " mensagem, editado_em, resposta, resposta_cif) VALUES (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)", o.getChave(),
+                + " mensagem, editado_em, resposta_cif) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", o.getChave(),
                 o.getDispositivoId(), o.getTipo().name(), o.getOrcamentoId(), o.getResultado().name(), o.getMensagem(),
-                o.getEditadoEm(), o.getResposta(), cifrador.cifrar(o.getResposta()));
+                o.getEditadoEm(), cifrador.cifrar(o.getResposta()));
     }
 
     /** Retenção das respostas guardadas (D12): a idempotência só importa na janela de reenvio. Devolve as linhas apagadas. */

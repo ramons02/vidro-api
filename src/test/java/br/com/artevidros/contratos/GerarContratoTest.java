@@ -36,7 +36,7 @@ class GerarContratoTest extends DocumentosTesteBase {
     void complementoOpcionalFicaNoContrato() throws Exception {
         JsonNode c = gerarContrato(",\"contratanteComplemento\":\"CPF 000.000.000-00, Rua Exemplo, 10\"");
         assertThat(c.get("contratanteComplemento").asString()).isEqualTo("CPF 000.000.000-00, Rua Exemplo, 10");
-        assertThat(jdbc.queryForObject("SELECT contratante_complemento FROM contratos WHERE ativo", String.class))
+        assertThat(ler(jdbc.queryForObject("SELECT contratante_complemento_cif FROM contratos WHERE ativo", String.class)))
                 .isEqualTo("CPF 000.000.000-00, Rua Exemplo, 10");
     }
 

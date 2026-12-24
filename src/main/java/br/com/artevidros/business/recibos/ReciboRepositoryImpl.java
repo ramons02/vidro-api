@@ -23,9 +23,9 @@ public class ReciboRepositoryImpl extends AbstractRepository<ReciboModel> implem
         r.setNumero(rs.getInt("numero"));
         r.setOrcamentoId(rs.getLong("orcamento_id"));
         r.setNumeroOrcamento(rs.getString("numero_orcamento"));
-        r.setClienteNome(cifrador.ler(rs.getString("cliente_nome_cif"), rs.getString("cliente_nome")));
+        r.setClienteNome(cifrador.decifrar(rs.getString("cliente_nome_cif")));
         r.setValor(rs.getBigDecimal("valor"));
-        r.setReferencia(cifrador.ler(rs.getString("referencia_cif"), rs.getString("referencia")));
+        r.setReferencia(cifrador.decifrar(rs.getString("referencia_cif")));
         r.setDataRecebimento(rs.getObject("data_recebimento", LocalDate.class));
         r.setUsuarioId(rs.getLong("usuario_id"));
         return r;
@@ -70,10 +70,10 @@ public class ReciboRepositoryImpl extends AbstractRepository<ReciboModel> implem
 
     @Override
     public long inserir(ReciboModel r) {
-        return jdbc.queryForObject("INSERT INTO recibos (orcamento_id, numero_orcamento, cliente_nome, valor,"
-                + " referencia, data_recebimento, usuario_id, cliente_nome_cif, referencia_cif)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class,
-                r.getOrcamentoId(), r.getNumeroOrcamento(), r.getClienteNome(), r.getValor(), r.getReferencia(),
+        return jdbc.queryForObject("INSERT INTO recibos (orcamento_id, numero_orcamento, valor,"
+                + " data_recebimento, usuario_id, cliente_nome_cif, referencia_cif)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class,
+                r.getOrcamentoId(), r.getNumeroOrcamento(), r.getValor(),
                 r.getDataRecebimento(), r.getUsuarioId(), cifrador.cifrar(r.getClienteNome()),
                 cifrador.cifrar(r.getReferencia()));
     }

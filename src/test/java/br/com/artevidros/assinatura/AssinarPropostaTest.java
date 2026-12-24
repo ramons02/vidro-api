@@ -30,10 +30,10 @@ class AssinarPropostaTest extends AssinaturaTesteBase {
         assertThat(dto.has("documentoHash")).isFalse();
 
         var linha = jdbc.queryForMap("SELECT * FROM assinaturas_proposta WHERE orcamento_id = ?", id);
-        assertThat(linha.get("assinado_por")).isEqualTo("Maria Fernandes");
-        assertThat(linha.get("ip")).isEqualTo(IP);
-        assertThat(linha.get("aparelho")).isEqualTo(APARELHO);
-        assertThat(linha.get("imagem_png")).isEqualTo(png);
+        assertThat(ler((String) linha.get("assinado_por_cif"))).isEqualTo("Maria Fernandes");
+        assertThat(ler((String) linha.get("ip_cif"))).isEqualTo(IP);
+        assertThat(ler((String) linha.get("aparelho_cif"))).isEqualTo(APARELHO);
+        assertThat(java.util.Base64.getDecoder().decode(ler((String) linha.get("imagem_cif")))).isEqualTo(png);
         assertThat(linha.get("imagem_sha256").toString().trim()).isEqualTo(sha256(png));
         String docHash = jdbc.queryForObject("SELECT hash_sha256 FROM propostas_pdf WHERE orcamento_id = ? AND versao = 1",
                 String.class, id).trim();
@@ -51,8 +51,8 @@ class AssinarPropostaTest extends AssinaturaTesteBase {
                 .post("/api/orcamentos/" + id + "/assinatura").header("Authorization", "Bearer " + token)
                 .header("User-Agent", "A".repeat(500)).contentType("application/json")
                 .content(corpoAssinatura(ImagensTeste.traco()))).andReturn();
-        assertThat(jdbc.queryForObject("SELECT length(aparelho) FROM assinaturas_proposta WHERE orcamento_id = ?",
-                Integer.class, id)).isEqualTo(300);
+        assertThat(ler(jdbc.queryForObject("SELECT aparelho_cif FROM assinaturas_proposta WHERE orcamento_id = ?",
+                String.class, id))).hasSize(300);
     }
 
     @Test

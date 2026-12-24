@@ -34,7 +34,7 @@ public abstract class FaturamentoTesteBase extends InicioTesteBase {
     }
 
     protected void externa(String data, String valor) {
-        jdbc.update("INSERT INTO vendas_externas (data_venda, valor, descricao, usuario_id) VALUES (?::date, ?::numeric, 'Venda por fora', ?)",
-                data, valor, usuarioId());
+        jdbc.update("INSERT INTO vendas_externas (data_venda, valor, descricao_cif, usuario_id) VALUES (?::date, ?::numeric, ?, ?)",
+                data, valor, cif("Venda por fora"), usuarioId());
     }
 }

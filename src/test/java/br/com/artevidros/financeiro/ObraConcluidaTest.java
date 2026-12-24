@@ -10,8 +10,8 @@ import tools.jackson.databind.JsonNode;
 class ObraConcluidaTest extends FinanceiroTesteBase {
 
     private void assinarEntrega(long obra) {
-        jdbc.update("INSERT INTO entregas_obra (orcamento_id, assinatura_png, usuario_id) VALUES (?, ?, ?)", obra,
-                new byte[] {1, 2, 3}, usuarioId());
+        jdbc.update("INSERT INTO entregas_obra (orcamento_id, assinatura_cif, usuario_id) VALUES (?, ?, ?)", obra,
+                cif("AQID"), usuarioId());
     }
 
     private String situacao(long obra) throws Exception {

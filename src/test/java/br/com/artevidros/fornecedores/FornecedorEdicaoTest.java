@@ -33,7 +33,7 @@ class FornecedorEdicaoTest extends FornecedorTesteBase {
         long id = cadastrar("Vidros Exemplo");
         MvcResult ruim = chamarJson(put("/api/fornecedores/" + id), corpo("Vidros Exemplo", null, null, "[\"VIDRO\"]", null, "5"));
         assertThat(status(ruim)).isEqualTo(400);
-        assertThat(jdbc.queryForObject("SELECT telefone FROM fornecedores WHERE id = ?", String.class, id))
+        assertThat(ler(jdbc.queryForObject("SELECT telefone_cif FROM fornecedores WHERE id = ?", String.class, id)))
                 .isEqualTo("3133334444");
         assertThat(status(chamarJson(put("/api/fornecedores/999999"), corpo("Qualquer")))).isEqualTo(404);
     }

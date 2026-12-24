@@ -26,7 +26,7 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
         u.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
         u.setAtivo(rs.getBoolean("ativo"));
         u.setNome(rs.getString("nome"));
-        u.setEmail(cifrador.ler(rs.getString("email_cif"), rs.getString("email")));
+        u.setEmail(cifrador.decifrar(rs.getString("email_cif")));
         u.setSenhaHash(rs.getString("senha_hash"));
         u.setSenhaProvisoria(rs.getBoolean("senha_provisoria"));
         u.setPerfil(PerfilUsuario.valueOf(rs.getString("perfil")));
@@ -56,18 +56,17 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
         GeneratedKeyHolder chave = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO usuarios (nome, email, senha_hash, senha_provisoria, senha_provisoria_expira_em, perfil, ativo,"
-                            + " email_cif, email_idx) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO usuarios (nome, senha_hash, senha_provisoria, senha_provisoria_expira_em, perfil, ativo,"
+                            + " email_cif, email_idx) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, u.getNome());
-            ps.setString(2, u.getEmail());
-            ps.setString(3, u.getSenhaHash());
-            ps.setBoolean(4, u.isSenhaProvisoria());
-            ps.setObject(5, u.getSenhaProvisoriaExpiraEm());
-            ps.setString(6, u.getPerfil().name());
-            ps.setBoolean(7, u.isAtivo());
-            ps.setString(8, cifrador.cifrar(u.getEmail()));
-            ps.setString(9, cifrador.indice(CONTEXTO_EMAIL, u.getEmail()));
+            ps.setString(2, u.getSenhaHash());
+            ps.setBoolean(3, u.isSenhaProvisoria());
+            ps.setObject(4, u.getSenhaProvisoriaExpiraEm());
+            ps.setString(5, u.getPerfil().name());
+            ps.setBoolean(6, u.isAtivo());
+            ps.setString(7, cifrador.cifrar(u.getEmail()));
+            ps.setString(8, cifrador.indice(CONTEXTO_EMAIL, u.getEmail()));
             return ps;
         }, chave);
         u.setId(((Number) chave.getKeys().get("id")).longValue());
@@ -76,8 +75,8 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
 
     @Override
     public void atualizar(UsuarioModel u) {
-        jdbc.update("UPDATE usuarios SET nome = ?, email = ?, email_cif = ?, email_idx = ?, senha_hash = ?,"
-                + " senha_provisoria = ?, ativo = ? WHERE id = ?", u.getNome(), u.getEmail(), cifrador.cifrar(u.getEmail()),
+        jdbc.update("UPDATE usuarios SET nome = ?, email_cif = ?, email_idx = ?, senha_hash = ?,"
+                + " senha_provisoria = ?, ativo = ? WHERE id = ?", u.getNome(), cifrador.cifrar(u.getEmail()),
                 cifrador.indice(CONTEXTO_EMAIL, u.getEmail()), u.getSenhaHash(), u.isSenhaProvisoria(), u.isAtivo(),
                 u.getId());
     }
@@ -105,11 +104,8 @@ public class UsuarioRepositoryImpl extends AbstractRepository<UsuarioModel> impl
             return Optional.empty();
         }
         String marcas = String.join(", ", java.util.Collections.nCopies(indices.size(), "?"));
-        // reserva até a contração: linha ainda sem índice (anterior ao preenchimento) é achada pelo e-mail em claro
-        List<Object> args = new java.util.ArrayList<>(indices);
-        args.add(email);
-        return jdbc.query(getSelectSql() + " WHERE email_idx IN (" + marcas + ") OR (email_idx IS NULL AND email = ?)", mapper,
-                args.toArray()).stream().findFirst();
+        return jdbc.query(getSelectSql() + " WHERE email_idx IN (" + marcas + ")", mapper, indices.toArray()).stream()
+                .findFirst();
     }
 
     @Override

@@ -15,6 +15,11 @@ import org.springframework.stereotype.Component;
  * Comandos de linha da HU-32: {@code --arte-vidros.lgpd.comando=preencher|verificar|regravar}. Imprime só contagens e
  * sai com código 0 apenas se não houver divergência. A API não sobe como servidor nesse modo
  * ({@code --spring.main.web-application-type=none}); o roteiro está em {@code vidro-infra/producao/lgpd.sh}.
+ *
+ * <p>Só para bancos legados, que ainda têm dado pessoal em claro. A produção nasce com banco vazio e a versão final
+ * (contração {@code V34_6} aplicada pelo Flyway) nunca grava o claro, então nela não há o que preencher. Em banco legado,
+ * {@code preencher} e {@code verificar} rodam com a versão anterior à final, porque a {@code V34_6} se recusa a rodar com
+ * dado em claro fora da fase VERIFICADO. {@code regravar} (troca de chave) segue valendo em qualquer banco.
  */
 @Component
 @Order(10)

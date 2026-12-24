@@ -83,7 +83,7 @@ class PdfDocumentosTest extends DocumentosTesteBase {
     @Test
     void nomeMuitoLongoQuebraLinhaSemCortar() throws Exception {
         String longo = "Nome Muito Comprido ".repeat(12).trim();
-        jdbc.update("UPDATE clientes SET nome = ?, nome_cif = NULL WHERE id = ?", longo.substring(0, 120), clienteId);
+        jdbc.update("UPDATE clientes SET nome_cif = ? WHERE id = ?", cif(longo.substring(0, 120)), clienteId);
         long id = gerarContrato("").get("id").asLong();
         String t = textoDoPdf(pdfContratoBruto(id).getResponse().getContentAsByteArray()).replaceAll("\\s+", " ");
         assertThat(t).contains("Nome Muito Comprido Nome Muito Comprido");

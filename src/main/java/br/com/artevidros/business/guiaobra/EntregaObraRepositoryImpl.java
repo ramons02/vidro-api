@@ -23,8 +23,7 @@ public class EntregaObraRepositoryImpl implements IEntregaObraRepository {
         e.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
         e.setAtivo(rs.getBoolean("ativo"));
         e.setOrcamentoId(rs.getLong("orcamento_id"));
-        String cif = rs.getString("assinatura_cif");
-        e.setAssinaturaPng(cif != null ? Base64.getDecoder().decode(cifrador.decifrar(cif)) : rs.getBytes("assinatura_png"));
+        e.setAssinaturaPng(Base64.getDecoder().decode(cifrador.decifrar(rs.getString("assinatura_cif"))));
         e.setAssinadoEm(rs.getObject("assinado_em", OffsetDateTime.class));
         e.setUsuarioId(rs.getLong("usuario_id"));
         e.setUsuarioNome(rs.getString("usuario_nome"));
@@ -51,8 +50,8 @@ public class EntregaObraRepositoryImpl implements IEntregaObraRepository {
 
     @Override
     public Optional<EntregaObraModel> inserir(long orcamentoId, byte[] assinaturaPng, long usuarioId) {
-        int linhas = jdbc.update("INSERT INTO entregas_obra (orcamento_id, assinatura_png, usuario_id, assinatura_cif)"
-                + " VALUES (?, ?, ?, ?) ON CONFLICT (orcamento_id) DO NOTHING", orcamentoId, assinaturaPng, usuarioId,
+        int linhas = jdbc.update("INSERT INTO entregas_obra (orcamento_id, usuario_id, assinatura_cif)"
+                + " VALUES (?, ?, ?) ON CONFLICT (orcamento_id) DO NOTHING", orcamentoId, usuarioId,
                 cifrador.cifrar(Base64.getEncoder().encodeToString(assinaturaPng)));
         return linhas == 0 ? Optional.empty() : doOrcamento(orcamentoId);
     }

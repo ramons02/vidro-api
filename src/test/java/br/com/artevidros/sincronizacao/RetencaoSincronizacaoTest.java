@@ -13,9 +13,9 @@ class RetencaoSincronizacaoTest extends SincronizacaoTesteBase {
     RetencaoSincronizacao retencao;
 
     private void operacao(int diasAtras) {
-        jdbc.update("INSERT INTO sincronizacao_operacoes (chave, dispositivo_id, tipo, resultado, editado_em, resposta,"
-                + " data_hora_criacao) VALUES (?, ?, 'CRIAR_CLIENTE', 'APLICADA', now(), '{}'::jsonb,"
-                + " now() - make_interval(days => ?))", UUID.randomUUID(), UUID.randomUUID(), diasAtras);
+        jdbc.update("INSERT INTO sincronizacao_operacoes (chave, dispositivo_id, tipo, resultado, editado_em, resposta_cif,"
+                + " data_hora_criacao) VALUES (?, ?, 'CRIAR_CLIENTE', 'APLICADA', now(), ?,"
+                + " now() - make_interval(days => ?))", UUID.randomUUID(), UUID.randomUUID(), cif("{}"), diasAtras);
     }
 
     @Test

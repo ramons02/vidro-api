@@ -34,13 +34,12 @@ public record CampoProtegido(String tabela, String claro, String cif, Tipo tipo,
         return new CampoProtegido(tabela, null, coluna, Tipo.TEXTO, idx, contexto, v -> v);
     }
 
-    /** O mesmo campo depois da contração (V34_9): a coluna cifrada passou a ter o nome original e o claro sumiu. */
+    /** O mesmo campo depois da contração (V34_6): a coluna em claro sumiu e só resta a cifrada, com o sufixo _cif. */
     CampoProtegido contraido() {
         if (claro == null) {
             return this;
         }
-        String nome = tipo == Tipo.BASE64 ? claro.replace("_png", "") : claro;
-        return new CampoProtegido(tabela, null, nome, tipo, idx, contexto, normalizador);
+        return new CampoProtegido(tabela, null, cif, tipo, idx, contexto, normalizador);
     }
 
     boolean temClaro() {

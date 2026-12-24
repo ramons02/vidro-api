@@ -19,7 +19,7 @@ class RegistroDecisaoTest extends AcompanhamentoTesteBase {
         var o = jdbc.queryForMap("SELECT decidido_em, decidido_por, versao FROM orcamentos WHERE id = ?", id);
         OffsetDateTime em = jdbc.queryForObject("SELECT decidido_em FROM orcamentos WHERE id = ?", OffsetDateTime.class, id);
         assertThat(Duration.between(antes, em).abs()).isLessThan(Duration.ofMinutes(1));
-        Long dono = jdbc.queryForObject("SELECT id FROM usuarios WHERE email = ?", Long.class, DONO);
+        Long dono = idDoUsuario(DONO);
         assertThat(((Number) o.get("decidido_por")).longValue()).isEqualTo(dono);
         assertThat(((Number) o.get("versao")).intValue()).isEqualTo(versaoAntes + 1);
     }

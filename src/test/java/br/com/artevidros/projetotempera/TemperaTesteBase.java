@@ -41,8 +41,8 @@ public abstract class TemperaTesteBase extends PropostaTesteBase {
     protected long fornecedor(String nome, String whatsapp) {
         String digitos = whatsapp == null ? null : whatsapp.replaceAll("\\D", "");
         return jdbc.queryForObject(
-                "INSERT INTO fornecedores (nome, telefone, whatsapp, prazo_medio_dias) VALUES (?, '3133334444', ?, 5)"
-                        + " RETURNING id", Long.class, nome, digitos);
+                "INSERT INTO fornecedores (nome, telefone_cif, whatsapp_cif, prazo_medio_dias) VALUES (?, ?, ?, 5)"
+                        + " RETURNING id", Long.class, nome, cif("3133334444"), digitos == null ? null : cif(digitos));
     }
 
     protected void vincular(long materialId, Long fornecedorId) {

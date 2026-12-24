@@ -11,8 +11,8 @@ class FornecedorListaDesempenhoTest extends FornecedorTesteBase {
     @Test
     void listaCom100FornecedoresResponde() throws Exception {
         for (int i = 0; i < 100; i++) {
-            jdbc.update("INSERT INTO fornecedores (nome, telefone, prazo_medio_dias) VALUES (?, '3133334444', ?)",
-                    "Fornecedor " + String.format("%03d", i), i % 30);
+            jdbc.update("INSERT INTO fornecedores (nome, telefone_cif, prazo_medio_dias) VALUES (?, ?, ?)",
+                    "Fornecedor " + String.format("%03d", i), cif("3133334444"), i % 30);
         }
         jdbc.update("INSERT INTO fornecedor_categorias (fornecedor_id, categoria) SELECT id, 'VIDRO' FROM fornecedores");
         chamar(get("/api/fornecedores"));

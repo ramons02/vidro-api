@@ -32,8 +32,8 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
         m.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
         m.setAtivo(rs.getBoolean("ativo"));
         m.setNome(rs.getString("nome"));
-        m.setTelefone(cifrador.ler(rs.getString("telefone_cif"), rs.getString("telefone")));
-        m.setWhatsapp(cifrador.ler(rs.getString("whatsapp_cif"), rs.getString("whatsapp")));
+        m.setTelefone(cifrador.decifrar(rs.getString("telefone_cif")));
+        m.setWhatsapp(cifrador.decifrar(rs.getString("whatsapp_cif")));
         m.setDescricao(rs.getString("descricao"));
         m.setPrazoMedioDias(rs.getInt("prazo_medio_dias"));
         m.setUsos(rs.getLong("usos"));
@@ -109,9 +109,9 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
     @Override
     @Transactional
     public FornecedorModel salvar(FornecedorModel m) {
-        Long id = jdbc.queryForObject("INSERT INTO fornecedores (nome, telefone, whatsapp, descricao, prazo_medio_dias, ativo,"
-                + " telefone_cif, whatsapp_cif) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class, m.getNome(),
-                m.getTelefone(), m.getWhatsapp(), m.getDescricao(), m.getPrazoMedioDias(), m.isAtivo(),
+        Long id = jdbc.queryForObject("INSERT INTO fornecedores (nome, descricao, prazo_medio_dias, ativo,"
+                + " telefone_cif, whatsapp_cif) VALUES (?, ?, ?, ?, ?, ?) RETURNING id", Long.class, m.getNome(),
+                m.getDescricao(), m.getPrazoMedioDias(), m.isAtivo(),
                 cifrador.cifrar(m.getTelefone()), cifrador.cifrar(m.getWhatsapp()));
         m.setId(id);
         gravarCategorias(id, m.getCategorias());
@@ -121,8 +121,8 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
     @Override
     @Transactional
     public void atualizar(FornecedorModel m) {
-        jdbc.update("UPDATE fornecedores SET nome = ?, telefone = ?, whatsapp = ?, descricao = ?, prazo_medio_dias = ?,"
-                + " telefone_cif = ?, whatsapp_cif = ? WHERE id = ?", m.getNome(), m.getTelefone(), m.getWhatsapp(),
+        jdbc.update("UPDATE fornecedores SET nome = ?, descricao = ?, prazo_medio_dias = ?,"
+                + " telefone_cif = ?, whatsapp_cif = ? WHERE id = ?", m.getNome(),
                 m.getDescricao(), m.getPrazoMedioDias(), cifrador.cifrar(m.getTelefone()),
                 cifrador.cifrar(m.getWhatsapp()), m.getId());
         jdbc.update("DELETE FROM fornecedor_categorias WHERE fornecedor_id = ?", m.getId());
@@ -138,6 +138,12 @@ public class FornecedorRepositoryImpl extends AbstractRepository<FornecedorModel
     @Override
     public void definirAtivo(Long id, boolean ativo) {
         jdbc.update("UPDATE fornecedores SET ativo = ? WHERE id = ?", ativo, id);
+    }
+
+    @Override
+    public int contarDocumentosEmitidos(long id) {
+        Integer total = jdbc.queryForObject("SELECT count(*) FROM envios_tempera WHERE fornecedor_id = ?", Integer.class, id);
+        return total == null ? 0 : total;
     }
 
     @Override

@@ -21,8 +21,8 @@ class ObrasEmAndamentoTest extends InicioTesteBase {
     void entregaAssinadaEncerraAObra() throws Exception {
         long entregue = aprovadoEm("10.00", "2026-12-05T12:00:00-03:00");
         aprovadoEm("10.00", "2026-12-06T12:00:00-03:00");
-        jdbc.update("INSERT INTO entregas_obra (orcamento_id, assinatura_png, usuario_id) VALUES (?, ?, ?)", entregue,
-                new byte[] {1, 2, 3}, usuarioId());
+        jdbc.update("INSERT INTO entregas_obra (orcamento_id, assinatura_cif, usuario_id) VALUES (?, ?, ?)", entregue,
+                cif("AQID"), usuarioId());
         assertThat(indicadores().get("obrasEmAndamento").asInt()).isEqualTo(1);
     }
 }
