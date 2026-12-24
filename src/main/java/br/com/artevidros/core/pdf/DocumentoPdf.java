@@ -3,17 +3,14 @@ package br.com.artevidros.core.pdf;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
-import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
 /**
  * Documento A4 simples com PDFBox: cabeçalho com a logo, título, rótulos, parágrafos, linhas de assinatura e rodapé
@@ -23,11 +20,11 @@ public final class DocumentoPdf {
     /** Aviso curto de privacidade dos documentos com dado pessoal (HU-32, FR-022): finalidade e canal do titular. */
     public static final String AVISO_PRIVACIDADE = "Seus dados pessoais são usados só para elaborar e cumprir este documento (LGPD)."
             + " Para exercer seus direitos de titular, fale com a Arte Vidros.";
-    public static final String SLOGAN = "Tudo em vidros em um só lugar";
+    public static final String SLOGAN = LayoutPdf.SLOGAN;
 
-    private static final Color INDIGO = new Color(0x10, 0x00, 0x72);
-    private static final Color CIANO = new Color(0x27, 0xB4, 0xD8);
-    private static final Color CINZA = new Color(0x55, 0x55, 0x55);
+    private static final Color INDIGO = LayoutPdf.INDIGO;
+    private static final Color CIANO = LayoutPdf.CIANO;
+    private static final Color CINZA = LayoutPdf.CINZA;
     private static final float MARGEM = 50f;
     private static final float LARGURA = PDRectangle.A4.getWidth();
     private static final float ALTURA = PDRectangle.A4.getHeight();
@@ -37,16 +34,15 @@ public final class DocumentoPdf {
     private final PDFont normal = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private final PDFont negrito = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
     private final PDDocument doc = new PDDocument();
-    private final String nomeEmpresa;
+    private final EmpresaPdf empresa;
     private final String rotuloRodape;
     private boolean comAvisoPrivacidade;
-    private PDImageXObject logo;
     private PDPageContentStream cs;
     private float y;
 
     /** {@code rotuloRodape} identifica o documento no rodapé, por exemplo "Contrato 0144". */
-    public DocumentoPdf(String nomeEmpresa, String rotuloRodape) {
-        this.nomeEmpresa = nomeEmpresa;
+    public DocumentoPdf(EmpresaPdf empresa, String rotuloRodape) {
+        this.empresa = empresa;
         this.rotuloRodape = rotuloRodape;
     }
 
@@ -56,29 +52,11 @@ public final class DocumentoPdf {
         return this;
     }
 
-    /** Primeira página: logo, nome da empresa, slogan, título e uma linha de detalhe à direita. */
+    /** Primeira página: cabeçalho comum (logo, empresa, contato), título e uma linha de detalhe à direita. */
     public DocumentoPdf cabecalho(String titulo, String detalhe) throws IOException {
-        try (InputStream in = DocumentoPdf.class.getResourceAsStream("/pdf/logo.png")) {
-            if (in == null) {
-                throw new IOException("Logo não encontrada.");
-            }
-            logo = PDImageXObject.createFromByteArray(doc, in.readAllBytes(), "logo");
-        }
         novaPagina();
-        cs.drawImage(logo, MARGEM, ALTURA - MARGEM - 46, 46, 46);
-        texto(negrito, 20, INDIGO, MARGEM + 58, ALTURA - MARGEM - 20, nomeEmpresa);
-        texto(normal, 9, CIANO, MARGEM + 58, ALTURA - MARGEM - 36, SLOGAN);
-        direita(negrito, 16, INDIGO, LARGURA - MARGEM, ALTURA - MARGEM - 18, titulo);
-        if (detalhe != null) {
-            direita(normal, 9, CINZA, LARGURA - MARGEM, ALTURA - MARGEM - 33, detalhe);
-        }
-        y = ALTURA - MARGEM - 70;
-        cs.setStrokingColor(INDIGO);
-        cs.setLineWidth(2f);
-        cs.moveTo(MARGEM, y);
-        cs.lineTo(LARGURA - MARGEM, y);
-        cs.stroke();
-        y -= 26;
+        float filete = LayoutPdf.cabecalho(doc, cs, empresa, MARGEM, titulo, detalhe);
+        y = filete - 24;
         return this;
     }
 
@@ -156,22 +134,10 @@ public final class DocumentoPdf {
     }
 
     private void rodapes() throws IOException {
-        int total = doc.getNumberOfPages();
-        for (int i = 0; i < total; i++) {
-            try (PDPageContentStream c = new PDPageContentStream(doc, doc.getPage(i),
-                    PDPageContentStream.AppendMode.APPEND, true)) {
-                c.setStrokingColor(CIANO);
-                c.setLineWidth(1.5f);
-                c.moveTo(MARGEM, 48);
-                c.lineTo(LARGURA - MARGEM, 48);
-                c.stroke();
-                escrever(c, normal, 8, CINZA, MARGEM, 34, nomeEmpresa + " - " + SLOGAN);
-                String dir = rotuloRodape + " - página " + (i + 1) + " de " + total;
-                escrever(c, normal, 8, CINZA, LARGURA - MARGEM - largura(normal, 8, dir), 34, dir);
-                if (comAvisoPrivacidade) {
-                    escrever(c, normal, 6.5f, CINZA, MARGEM, 22, AVISO_PRIVACIDADE);
-                }
-            }
+        if (comAvisoPrivacidade) {
+            LayoutPdf.rodapes(doc, empresa, MARGEM, rotuloRodape, AVISO_PRIVACIDADE);
+        } else {
+            LayoutPdf.rodapes(doc, empresa, MARGEM, rotuloRodape);
         }
     }
 
@@ -179,9 +145,7 @@ public final class DocumentoPdf {
 
     private void novaPagina() throws IOException {
         fechar();
-        PDPage pagina = new PDPage(PDRectangle.A4);
-        doc.addPage(pagina);
-        cs = new PDPageContentStream(doc, pagina);
+        cs = LayoutPdf.abrir(doc, LayoutPdf.novaPagina(doc));
         y = ALTURA - MARGEM - 8;
     }
 
@@ -195,7 +159,7 @@ public final class DocumentoPdf {
     private void garantir(float necessario) throws IOException {
         if (y - necessario < RODAPE) {
             novaPagina();
-            texto(negrito, 11, INDIGO, MARGEM, y, nomeEmpresa + " (continuação)");
+            texto(negrito, 11, INDIGO, MARGEM, y, empresa.nome() + " (continuação)");
             y -= 26;
         }
     }

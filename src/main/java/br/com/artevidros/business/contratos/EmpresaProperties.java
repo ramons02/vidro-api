@@ -19,6 +19,11 @@ public class EmpresaProperties {
         return nome;
     }
 
+    /** Documento configurado, ou vazio. */
+    public String documento() {
+        return documento;
+    }
+
     /** Nome e, se houver, o documento: "Arte Vidros, CNPJ 00.000.000/0001-00". */
     public String contratada() {
         return documento.isEmpty() ? nome : nome + ", " + documento;

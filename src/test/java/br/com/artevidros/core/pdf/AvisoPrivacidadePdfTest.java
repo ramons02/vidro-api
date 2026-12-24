@@ -17,9 +17,9 @@ class AvisoPrivacidadePdfTest {
 
     @Test
     void documentoComAvisoTrazOTextoEDocumentoSemAvisoNao() throws Exception {
-        byte[] com = new DocumentoPdf("Arte Vidros", "Contrato 1").cabecalho("Contrato", "x").paragrafo("Cláusula.")
+        byte[] com = new DocumentoPdf(EmpresaPdf.padrao(), "Contrato 1").cabecalho("Contrato", "x").paragrafo("Cláusula.")
                 .avisoPrivacidade().gerar();
-        byte[] sem = new DocumentoPdf("Arte Vidros", "Contrato 1").cabecalho("Contrato", "x").paragrafo("Cláusula.").gerar();
+        byte[] sem = new DocumentoPdf(EmpresaPdf.padrao(), "Contrato 1").cabecalho("Contrato", "x").paragrafo("Cláusula.").gerar();
         assertThat(texto(com)).contains("LGPD").contains("direitos de titular");
         assertThat(texto(sem)).doesNotContain("LGPD");
     }
