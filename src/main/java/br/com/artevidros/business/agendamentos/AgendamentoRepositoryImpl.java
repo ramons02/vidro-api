@@ -1,6 +1,7 @@
 package br.com.artevidros.business.agendamentos;
 
 import br.com.artevidros.core.repositories.AbstractRepository;
+import br.com.artevidros.core.seguranca.CifradorCampo;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
@@ -13,12 +14,16 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoModel> implements IAgendamentoRepository {
-    private static final String SELECT_LINHA = "SELECT a.*, c.nome AS cliente_nome, o.numero AS orcamento_numero"
+    private static final String SELECT_LINHA = "SELECT a.*, c.nome AS cliente_nome, c.nome_cif AS cliente_nome_cif, o.numero AS orcamento_numero"
             + " FROM agendamentos a JOIN clientes c ON c.id = a.cliente_id"
             + " LEFT JOIN orcamentos o ON o.id = a.orcamento_id WHERE a.ativo";
     private static final String ORDEM = " ORDER BY a.data, a.hora, a.id";
 
-    private static final RowMapper<AgendamentoModel> MAPPER = (rs, n) -> {
+    private final CifradorCampo cifrador;
+    private final RowMapper<AgendamentoModel> mapper = this::mapear;
+    private final RowMapper<Linha> linha = this::mapearLinha;
+
+    private AgendamentoModel mapear(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         AgendamentoModel m = new AgendamentoModel();
         m.setId(rs.getLong("id"));
         m.setDataHoraCriacao(rs.getObject("data_hora_criacao", OffsetDateTime.class));
@@ -29,21 +34,24 @@ public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoMod
         m.setOrcamentoId(rs.wasNull() ? null : orcamento);
         m.setData(rs.getObject("data", LocalDate.class));
         m.setHora(rs.getObject("hora", LocalTime.class));
-        m.setEndereco(rs.getString("endereco"));
-        m.setObservacao(rs.getString("observacao"));
+        m.setEndereco(cifrador.ler(rs.getString("endereco_cif"), rs.getString("endereco")));
+        m.setObservacao(cifrador.ler(rs.getString("observacao_cif"), rs.getString("observacao")));
         m.setSituacao(SituacaoAgendamento.valueOf(rs.getString("situacao")));
         m.setCanceladoEm(rs.getObject("cancelado_em", OffsetDateTime.class));
         m.setUsuarioId(rs.getLong("usuario_id"));
         return m;
-    };
+    }
 
-    private static final RowMapper<Linha> LINHA = (rs, n) -> {
+    private Linha mapearLinha(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         int numero = rs.getInt("orcamento_numero");
-        return new Linha(MAPPER.mapRow(rs, n), rs.getString("cliente_nome"), rs.wasNull() ? null : numero);
-    };
+        boolean semNumero = rs.wasNull();
+        return new Linha(mapear(rs, n), cifrador.ler(rs.getString("cliente_nome_cif"), rs.getString("cliente_nome")),
+                semNumero ? null : numero);
+    }
 
-    public AgendamentoRepositoryImpl(JdbcTemplate jdbc) {
+    public AgendamentoRepositoryImpl(JdbcTemplate jdbc, CifradorCampo cifrador) {
         super(jdbc);
+        this.cifrador = cifrador;
     }
 
     @Override
@@ -53,28 +61,31 @@ public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoMod
 
     @Override
     protected RowMapper<AgendamentoModel> getRowMapper() {
-        return MAPPER;
+        return mapper;
     }
 
     @Override
     public AgendamentoModel salvar(AgendamentoModel m) {
         m.setId(jdbc.queryForObject("INSERT INTO agendamentos (tipo, cliente_id, orcamento_id, data, hora, endereco,"
-                + " observacao, situacao, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class,
+                + " observacao, situacao, usuario_id, endereco_cif, observacao_cif)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class,
                 m.getTipo().name(), m.getClienteId(), m.getOrcamentoId(), m.getData(), m.getHora(), m.getEndereco(),
-                m.getObservacao(), m.getSituacao().name(), m.getUsuarioId()));
+                m.getObservacao(), m.getSituacao().name(), m.getUsuarioId(), cifrador.cifrar(m.getEndereco()),
+                cifrador.cifrar(m.getObservacao())));
         return m;
     }
 
     @Override
     public void atualizar(AgendamentoModel m) {
         jdbc.update("UPDATE agendamentos SET tipo = ?, cliente_id = ?, orcamento_id = ?, data = ?, hora = ?,"
-                + " endereco = ?, observacao = ? WHERE id = ?", m.getTipo().name(), m.getClienteId(),
-                m.getOrcamentoId(), m.getData(), m.getHora(), m.getEndereco(), m.getObservacao(), m.getId());
+                + " endereco = ?, observacao = ?, endereco_cif = ?, observacao_cif = ? WHERE id = ?", m.getTipo().name(),
+                m.getClienteId(), m.getOrcamentoId(), m.getData(), m.getHora(), m.getEndereco(), m.getObservacao(),
+                cifrador.cifrar(m.getEndereco()), cifrador.cifrar(m.getObservacao()), m.getId());
     }
 
     @Override
     public Optional<Linha> linhaPorId(long id) {
-        return jdbc.query(SELECT_LINHA.replace("WHERE a.ativo", "WHERE a.id = ?"), LINHA, id).stream().findFirst();
+        return jdbc.query(SELECT_LINHA.replace("WHERE a.ativo", "WHERE a.id = ?"), linha, id).stream().findFirst();
     }
 
     @Override
@@ -98,13 +109,13 @@ public class AgendamentoRepositoryImpl extends AbstractRepository<AgendamentoMod
         }
         sql.append(ORDEM).append(" LIMIT ?");
         args.add(f.limite());
-        return jdbc.query(sql.toString(), LINHA, args.toArray());
+        return jdbc.query(sql.toString(), linha, args.toArray());
     }
 
     @Override
     public List<Linha> proximos(LocalDate data, LocalTime hora, int limite) {
         return jdbc.query(SELECT_LINHA + " AND a.situacao = 'AGENDADO' AND (a.data > ? OR (a.data = ? AND a.hora >= ?))"
-                + ORDEM + " LIMIT ?", LINHA, data, data, hora, limite);
+                + ORDEM + " LIMIT ?", linha, data, data, hora, limite);
     }
 
     @Override

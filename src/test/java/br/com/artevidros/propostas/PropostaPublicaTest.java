@@ -31,7 +31,7 @@ class PropostaPublicaTest extends PropostaTesteBase {
         assertThat(r.getResponse().getHeader("Content-Disposition")).startsWith("inline");
         assertThat(r.getResponse().getHeader("Cache-Control")).isEqualTo("no-store");
         assertThat(r.getResponse().getHeader("X-Robots-Tag")).isEqualTo("noindex");
-        assertThat(r.getResponse().getContentAsByteArray()).isEqualTo(Files.readAllBytes(arquivoDoPdf(id)));
+        assertThat(r.getResponse().getContentAsByteArray()).isEqualTo(conteudoDoPdf(id));
         assertThat(textoDoPdf(r.getResponse().getContentAsByteArray())).doesNotContain("maria@exemplo.com.br", "98822");
     }
 

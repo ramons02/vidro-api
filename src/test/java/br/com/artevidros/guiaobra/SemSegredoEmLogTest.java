@@ -15,7 +15,7 @@ class SemSegredoEmLogTest extends GuiaObraTesteBase {
 
     @Test
     void imagemENomeDoClienteNaoAparecemNoLog(CapturedOutput saida) throws Exception {
-        jdbc.update("UPDATE clientes SET nome = 'Zuleica Quaresma', telefone = '31977776666' WHERE id = ?", clienteId);
+        jdbc.update("UPDATE clientes SET nome = 'Zuleica Quaresma', telefone = '31977776666', nome_cif = NULL, telefone_cif = NULL WHERE id = ?", clienteId);
         long id = comEsquadria();
         guia(id);
         concluirTudo(id);

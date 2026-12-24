@@ -1,6 +1,7 @@
 package br.com.artevidros.business.fornecedores;
 
 import br.com.artevidros.core.helpers.IGenericMapper;
+import br.com.artevidros.core.helpers.Mascaras;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -24,6 +25,18 @@ public class FornecedorMapper implements IGenericMapper<FornecedorModel, Fornece
         dto.setDescricao(model.getDescricao());
         dto.setPrazoMedioDias(model.getPrazoMedioDias());
         dto.setEmUso(model.getUsos() > 0);
+        return dto;
+    }
+
+    /** Lista: contato mascarado, sem os números completos. */
+    public FornecedorDTO lista(FornecedorModel model) {
+        FornecedorDTO dto = toDto(model);
+        dto.setTelefone(null);
+        dto.setWhatsapp(null);
+        dto.setTelefoneFormatado(null);
+        dto.setWhatsappFormatado(null);
+        dto.setTelefoneMascarado(Mascaras.telefone(model.getTelefone()));
+        dto.setWhatsappMascarado(Mascaras.telefone(model.getWhatsapp()));
         return dto;
     }
 

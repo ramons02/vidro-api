@@ -15,7 +15,7 @@ class InicioSemDadoEmLogTest extends InicioTesteBase {
     @Test
     void naoVazaDadosNemNoLogNemNaResposta(CapturedOutput saida) throws Exception {
         long c = cadastrarCliente("Zuleica Quaresma");
-        jdbc.update("UPDATE clientes SET telefone = '31977665544', email = 'zuleica@exemplo.com.br' WHERE id = ?", c);
+        jdbc.update("UPDATE clientes SET telefone = '31977665544', email = 'zuleica@exemplo.com.br', telefone_cif = NULL, email_cif = NULL WHERE id = ?", c);
         jdbc.update("INSERT INTO orcamentos (id_local, cliente_id, descricao, status, valor_total)"
                 + " VALUES (gen_random_uuid(), ?, 'Cobertura Sigilosa', 'RASCUNHO', 98765.43)", c);
         chamarJson(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/agendamentos"),

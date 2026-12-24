@@ -17,7 +17,7 @@ class WhatsappClienteTest extends DocumentosTesteBase {
 
     @Test
     void semTelefoneFicaNulo() throws Exception {
-        jdbc.update("UPDATE clientes SET telefone = NULL WHERE id = ?", clienteId);
+        jdbc.update("UPDATE clientes SET telefone = NULL, telefone_cif = NULL WHERE id = ?", clienteId);
         assertThat(gerarContrato("").get("whatsappCliente").isNull()).isTrue();
         assertThat(recibo("10.00").get("whatsappCliente").isNull()).isTrue();
     }

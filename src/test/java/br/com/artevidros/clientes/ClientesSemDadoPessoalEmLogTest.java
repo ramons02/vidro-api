@@ -24,6 +24,7 @@ class ClientesSemDadoPessoalEmLogTest extends ClienteTesteBase {
         long id = corpo(chamarJson(post("/api/clientes"), corpoOk)).get("dados").get("id").asLong();
         chamarJson(post("/api/clientes"), corpo("Fulano Sigiloso", "123", "invalido", "Rua Secreta, 77", null));
         chamarJson(put("/api/clientes/" + id), corpoOk);
+        chamarJson(post("/api/clientes/busca"), "{\"termo\":\"sigiloso\"}");
         chamar(get("/api/clientes?busca=sigiloso"));
         chamar(get("/api/clientes/" + id));
         chamar(post("/api/clientes/" + id + "/desativar"));

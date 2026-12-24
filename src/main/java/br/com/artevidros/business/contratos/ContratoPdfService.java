@@ -18,6 +18,7 @@ public class ContratoPdfService {
                 : c.getContratanteNome() + ", " + c.getContratanteComplemento();
         String data = ContratoRenderizador.data(c.getEmitidoEm());
         return new DocumentoPdf(empresa.nome(), "Contrato " + c.getNumeroOrcamento())
+                .avisoPrivacidade()
                 .cabecalho(c.getTitulo(), "Orçamento nº " + c.getNumeroOrcamento() + " - " + data)
                 .secao("Partes")
                 .campo("Contratada", contratada)

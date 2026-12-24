@@ -17,7 +17,7 @@ class ReenvioTest extends PropostaTesteBase {
         long id = orcamentoMisto();
         JsonNode a = enviar(id);
         var antes = jdbc.queryForMap("SELECT enviado_em, valido_ate, versao FROM orcamentos WHERE id = ?", id);
-        byte[] pdfAntes = java.nio.file.Files.readAllBytes(arquivoDoPdf(id));
+        byte[] pdfAntes = conteudoDoPdf(id);
         JsonNode b = enviar(id);
         assertThat(b.get("linkPublico").asString()).isEqualTo(a.get("linkPublico").asString());
         assertThat(b.get("urlWhatsapp").asString()).isEqualTo(a.get("urlWhatsapp").asString());
@@ -28,7 +28,7 @@ class ReenvioTest extends PropostaTesteBase {
         assertThat(jdbc.queryForMap("SELECT enviado_em, valido_ate, versao FROM orcamentos WHERE id = ?", id)).isEqualTo(antes);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM propostas_pdf WHERE orcamento_id = ?", Integer.class, id)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM proposta_links WHERE orcamento_id = ?", Integer.class, id)).isEqualTo(1);
-        assertThat(java.nio.file.Files.readAllBytes(arquivoDoPdf(id))).isEqualTo(pdfAntes);
+        assertThat(conteudoDoPdf(id)).isEqualTo(pdfAntes);
     }
 
     @Test

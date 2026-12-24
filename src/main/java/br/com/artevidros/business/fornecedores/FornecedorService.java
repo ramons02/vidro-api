@@ -53,7 +53,13 @@ public class FornecedorService extends GenericService<FornecedorModel, Fornecedo
             }
         }
         return repository.buscar(NormalizacaoFornecedor.nome(busca), cat, incluirInativos).stream()
-                .map(this::toDTO).toList();
+                .map(mapper::lista).toList();
+    }
+
+    @Override
+    public List<FornecedorDTO> listarTodos(boolean incluirInativos) {
+        return (incluirInativos ? repository.listarTodosIncluindoInativos() : repository.listarTodos()).stream()
+                .map(mapper::lista).toList();
     }
 
     @Override
@@ -130,7 +136,7 @@ public class FornecedorService extends GenericService<FornecedorModel, Fornecedo
 
     @Override
     public List<FornecedorDTO> buscarAtivosPorCategoria(CategoriaFornecedor categoria) {
-        return repository.buscar(null, categoria, false).stream().map(this::toDTO).toList();
+        return repository.buscar(null, categoria, false).stream().map(mapper::lista).toList();
     }
 
     @Override

@@ -24,7 +24,7 @@ class ContratoSnapshotTest extends DocumentosTesteBase {
     @Test
     void mudarClienteEValorDepoisNaoAlteraOContrato() throws Exception {
         long id = gerarContrato("").get("id").asLong();
-        jdbc.update("UPDATE clientes SET nome = 'Outro Nome' WHERE id = ?", clienteId);
+        jdbc.update("UPDATE clientes SET nome = 'Outro Nome', nome_cif = NULL WHERE id = ?", clienteId);
         jdbc.update("UPDATE orcamentos SET valor_total = 1.00 WHERE id = ?", orcamentoId);
         JsonNode c = corpo(chamar(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/contratos/orcamento/" + orcamentoId)))
                 .get("dados");
