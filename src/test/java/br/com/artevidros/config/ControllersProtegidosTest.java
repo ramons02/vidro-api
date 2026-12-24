@@ -19,6 +19,13 @@ class ControllersProtegidosTest {
             "Projeto3dPublicoController");
 
     @Test
+    void faturamentoExigeAdministrador() {
+        PreAuthorize p = br.com.artevidros.business.faturamento.FaturamentoController.class.getAnnotation(PreAuthorize.class);
+        assertThat(p).isNotNull();
+        assertThat(p.value()).isEqualTo("hasRole('ADMIN')");
+    }
+
+    @Test
     void todoControllerDeclaraOPerfil() {
         var busca = new ClassPathScanningCandidateComponentProvider(false);
         busca.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
