@@ -60,6 +60,7 @@ class LayoutPdfTest {
                 int marca = conteudo.indexOf(" gs");
                 int primeiroTexto = conteudo.indexOf("BT");
                 assertThat(marca).isPositive();
+                assertThat(p.getResources().getXObjectNames()).as("imagem da marca d'água").isNotEmpty();
                 assertThat(marca).as("marca antes do texto").isLessThan(primeiroTexto);
             }
         }

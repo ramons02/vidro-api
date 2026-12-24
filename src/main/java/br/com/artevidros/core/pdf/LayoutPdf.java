@@ -29,15 +29,8 @@ public final class LayoutPdf {
     private static final float ALTURA = PDRectangle.A4.getHeight();
     private static final float LADO_LOGO = 46f;
 
-    // Desenho das 3 camadas no espaço do logo (167 x 167, y para baixo), centrado na folha. Escala do modelo aprovado:
-    // o desenho fica com cerca de 95 x 88 mm, dentro de um quadrado de 120 mm.
-    private static final float[][] LOSANGO = {{83, 38}, {133, 62}, {83, 86}, {33, 62}};
-    private static final float[][] CAMADA_MEIO = {{33, 82}, {83, 106}, {133, 82}};
-    private static final float[][] CAMADA_BAIXO = {{33, 102}, {83, 126}, {133, 102}};
-    private static final float[] CENTRO = {83f, 82f};
-    private static final float ESCALA = 2.565f;
-    private static final float ESPESSURA = 4.5f;
-    private static final float RAIO = 7f;
+    /** Lado da marca d'água: 120 mm. */
+    private static final float LADO_MARCA = 120f / 25.4f * 72f;
 
     private LayoutPdf() {}
 
@@ -56,77 +49,19 @@ public final class LayoutPdf {
         return new PDPageContentStream(doc, pagina, PDPageContentStream.AppendMode.APPEND, true, true);
     }
 
+    /**
+     * Desenha o ícone das camadas (PNG derivado do ícone de 512 px: traço em índigo, resto transparente) no centro da
+     * folha, com 9% de opacidade. Fica antes de todo o conteúdo da página.
+     */
     private static void marcaDagua(PDDocument doc, PDPage pagina) throws IOException {
-        float s = ESCALA;
-        float cx = LARGURA / 2;
-        float cy = ALTURA / 2;
         try (PDPageContentStream c = abrir(doc, pagina)) {
             PDExtendedGraphicsState gs = new PDExtendedGraphicsState();
             gs.setStrokingAlphaConstant(OPACIDADE_MARCA);
             gs.setNonStrokingAlphaConstant(OPACIDADE_MARCA);
             c.setGraphicsStateParameters(gs);
-            c.setStrokingColor(INDIGO);
-            c.setLineWidth(ESPESSURA * s);
-            c.setLineCapStyle(1);
-            c.setLineJoinStyle(1);
-            arredondado(c, LOSANGO, true, s, cx, cy);
-            arredondado(c, CAMADA_MEIO, false, s, cx, cy);
-            arredondado(c, CAMADA_BAIXO, false, s, cx, cy);
-            // furo central da camada de cima
-            float ox = cx;
-            float oy = cy - (63f - CENTRO[1]) * s;
-            float rx = 10f * s;
-            float ry = 4f * s;
-            final float k = 0.5523f;
-            c.moveTo(ox - rx, oy);
-            c.curveTo(ox - rx, oy + k * ry, ox - k * rx, oy + ry, ox, oy + ry);
-            c.curveTo(ox + k * rx, oy + ry, ox + rx, oy + k * ry, ox + rx, oy);
-            c.curveTo(ox + rx, oy - k * ry, ox + k * rx, oy - ry, ox, oy - ry);
-            c.curveTo(ox - k * rx, oy - ry, ox - rx, oy - k * ry, ox - rx, oy);
-            c.closePath();
-            c.stroke();
+            c.drawImage(imagem(doc, "/pdf/marca-dagua.png", "marca"), (LARGURA - LADO_MARCA) / 2,
+                    (ALTURA - LADO_MARCA) / 2, LADO_MARCA, LADO_MARCA);
         }
-    }
-
-    /** Poligonal com os cantos arredondados (curva de Bézier por vértice); coordenadas do logo, y para baixo. */
-    private static void arredondado(PDPageContentStream c, float[][] p, boolean fechado, float s, float cx, float cy)
-            throws IOException {
-        int n = p.length;
-        float[][] q = new float[n][];
-        for (int i = 0; i < n; i++) {
-            q[i] = new float[] {cx + (p[i][0] - CENTRO[0]) * s, cy - (p[i][1] - CENTRO[1]) * s};
-        }
-        float r = RAIO * s;
-        if (!fechado) {
-            c.moveTo(q[0][0], q[0][1]);
-        }
-        for (int i = fechado ? 0 : 1; i < (fechado ? n : n - 1); i++) {
-            float[] ant = q[(i + n - 1) % n];
-            float[] v = q[i];
-            float[] prox = q[(i + 1) % n];
-            float[] a = rumo(v, ant, r);
-            float[] b = rumo(v, prox, r);
-            if (fechado && i == 0) {
-                c.moveTo(a[0], a[1]);
-            } else {
-                c.lineTo(a[0], a[1]);
-            }
-            c.curveTo(v[0], v[1], v[0], v[1], b[0], b[1]);
-        }
-        if (fechado) {
-            c.closePath();
-        } else {
-            c.lineTo(q[n - 1][0], q[n - 1][1]);
-        }
-        c.stroke();
-    }
-
-    /** Ponto a {@code dist} de {@code de} no rumo de {@code para}. */
-    private static float[] rumo(float[] de, float[] para, float dist) {
-        float dx = para[0] - de[0];
-        float dy = para[1] - de[1];
-        float len = (float) Math.hypot(dx, dy);
-        return new float[] {de[0] + dx / len * dist, de[1] + dy / len * dist};
     }
 
     // ----- cabeçalho -----
@@ -220,11 +155,15 @@ public final class LayoutPdf {
     // ----- apoio -----
 
     private static PDImageXObject logo(PDDocument doc) throws IOException {
-        try (InputStream in = LayoutPdf.class.getResourceAsStream("/pdf/logo.png")) {
+        return imagem(doc, "/pdf/logo.png", "logo");
+    }
+
+    private static PDImageXObject imagem(PDDocument doc, String recurso, String nome) throws IOException {
+        try (InputStream in = LayoutPdf.class.getResourceAsStream(recurso)) {
             if (in == null) {
-                throw new IOException("Logo não encontrada.");
+                throw new IOException("Imagem não encontrada: " + recurso);
             }
-            return PDImageXObject.createFromByteArray(doc, in.readAllBytes(), "logo");
+            return PDImageXObject.createFromByteArray(doc, in.readAllBytes(), nome);
         }
     }
 
