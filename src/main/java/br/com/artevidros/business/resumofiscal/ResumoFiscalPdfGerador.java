@@ -4,6 +4,8 @@ import static br.com.artevidros.core.pdf.TextoPdf.largura;
 import static br.com.artevidros.core.pdf.TextoPdf.limpo;
 import static br.com.artevidros.core.pdf.TextoPdf.quebrar;
 
+import br.com.artevidros.core.pdf.EmpresaPdf;
+import br.com.artevidros.core.pdf.LayoutPdf;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -13,7 +15,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
@@ -60,6 +61,7 @@ public class ResumoFiscalPdfGerador {
     private final class Pagina implements AutoCloseable {
         final PDDocument doc = new PDDocument();
         PDPageContentStream cs;
+        EmpresaPdf empresa = EmpresaPdf.padrao();
         float y;
 
         void desenhar(ResumoFiscalDTO r) throws IOException {
@@ -93,20 +95,16 @@ public class ResumoFiscalPdfGerador {
         }
 
         private void cabecalho(ResumoFiscalDTO r) throws IOException {
-            texto(negrito, 14, MARGEM, y, r.vidracaria().nome());
-            direita(negrito, 11, LARGURA - MARGEM, y, "RESUMO DE EXECUÇÃO DE OBRA");
-            y -= 14;
-            texto(normal, 9, MARGEM, y, "CNPJ: " + r.vidracaria().cnpj());
-            direita(normal, 9, LARGURA - MARGEM, y, "OS: " + r.numeroOs());
-            y -= 12;
+            // os dados da vidraçaria vêm do próprio resumo (já formatados e obrigatórios para gerá-lo)
+            EmpresaPdf empresa = new EmpresaPdf(r.vidracaria().nome(), r.vidracaria().cnpj(), r.vidracaria().contato(),
+                    null);
+            float filete = LayoutPdf.cabecalho(doc, cs, empresa, MARGEM, "RESUMO DE EXECUÇÃO DE OBRA",
+                    "OS: " + r.numeroOs(), "Nota fiscal: " + (r.solicitarNf() ? "Solicitada" : "Não solicitada"),
+                    "Data de conclusão: " + DATA.format(r.dataConclusao()));
+            this.empresa = empresa;
+            y = filete - 16;
             texto(normal, 9, MARGEM, y, r.vidracaria().endereco());
-            direita(normal, 9, LARGURA - MARGEM, y, "Data de conclusão: " + DATA.format(r.dataConclusao()));
-            y -= 12;
-            texto(normal, 9, MARGEM, y, r.vidracaria().contato());
-            direita(normal, 9, LARGURA - MARGEM, y, "Nota fiscal: " + (r.solicitarNf() ? "Solicitada" : "Não solicitada"));
-            y -= 10;
-            linhaHorizontal(1.5f);
-            y -= 8;
+            y -= 6;
         }
 
         private void secao(String titulo) throws IOException {
@@ -203,9 +201,7 @@ public class ResumoFiscalPdfGerador {
 
         private void nova() throws IOException {
             fecharEscrita();
-            PDPage pagina = new PDPage(PDRectangle.A4);
-            doc.addPage(pagina);
-            cs = new PDPageContentStream(doc, pagina);
+            cs = LayoutPdf.abrir(doc, LayoutPdf.novaPagina(doc));
             y = ALTURA - MARGEM - 8;
         }
 
@@ -217,22 +213,7 @@ public class ResumoFiscalPdfGerador {
         }
 
         void rodapes() throws IOException {
-            List<String> linhas = quebrar(normal, 7, RODAPE, UTIL);
-            for (PDPage pagina : doc.getPages()) {
-                try (PDPageContentStream c = new PDPageContentStream(doc, pagina, PDPageContentStream.AppendMode.APPEND,
-                        true)) {
-                    c.setStrokingColor(java.awt.Color.BLACK);
-                    c.setLineWidth(0.5f);
-                    c.moveTo(MARGEM, 44);
-                    c.lineTo(LARGURA - MARGEM, 44);
-                    c.stroke();
-                    float yy = 34;
-                    for (String l : linhas) {
-                        escrever(c, normal, 7, MARGEM, yy, l);
-                        yy -= 9;
-                    }
-                }
-            }
+            LayoutPdf.rodapes(doc, empresa, MARGEM, null, quebrar(normal, 6.5f, RODAPE, UTIL).toArray(String[]::new));
         }
 
         private void linhaHorizontal(float espessura) throws IOException {

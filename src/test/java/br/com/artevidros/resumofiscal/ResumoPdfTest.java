@@ -43,7 +43,7 @@ class ResumoPdfTest {
     @Test
     void trazTodosOsRotulosDosBlocosEORodapeLiteral() throws IOException {
         String t = texto(gerar(2, true));
-        assertThat(t).contains("Vidraçaria Exemplo", "CNPJ: 11.222.333/0001-81", "OS: #0007", "Data de conclusão: 20/12/2026",
+        assertThat(t).contains("Vidraçaria Exemplo", "CNPJ 11.222.333/0001-81", "OS: #0007", "Data de conclusão: 20/12/2026",
                 "Nota fiscal: Solicitada",
                 "Dados do Tomador (Cliente)", "Nome / Razão Social: Maria Fernandes", "CPF / CNPJ: 529.982.247-25", "Endereço:",
                 "Telefone: (31) 98822-1010",

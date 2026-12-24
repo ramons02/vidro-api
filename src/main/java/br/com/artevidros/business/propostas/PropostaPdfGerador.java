@@ -1,21 +1,23 @@
 package br.com.artevidros.business.propostas;
 
 import br.com.artevidros.business.orcamentos.StatusOrcamento;
+import br.com.artevidros.core.pdf.EmpresaPdf;
+import br.com.artevidros.core.pdf.FonteEmpresaPdf;
+import br.com.artevidros.core.pdf.LayoutPdf;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,7 +27,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PropostaPdfGerador implements IPropostaPdfGerador {
     static final String AVISO_RASCUNHO = "Rascunho: valores sujeitos a alteração";
-    static final String SLOGAN = "Tudo em vidros em um só lugar";
+    static final String SLOGAN = LayoutPdf.SLOGAN;
 
     private static final Color INDIGO = new Color(0x10, 0x00, 0x72);
     private static final Color CIANO = new Color(0x27, 0xB4, 0xD8);
@@ -45,6 +47,17 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
 
     private final PDFont normal = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private final PDFont negrito = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+    private final FonteEmpresaPdf fonte;
+
+    /** Sem cadastro da vidraçaria: cabeçalho só com o nome padrão (testes e uso avulso). */
+    public PropostaPdfGerador() {
+        this(FonteEmpresaPdf.padrao());
+    }
+
+    @Autowired
+    public PropostaPdfGerador(FonteEmpresaPdf fonte) {
+        this.fonte = fonte;
+    }
 
     @Override
     public byte[] gerar(PropostaDTO p) throws IOException {
@@ -71,8 +84,8 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
 
     private byte[] montar(PropostaDTO p, byte[] imagemPng, byte[] qrCodePng) throws IOException {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
-            PDImageXObject logo = carregarLogo(doc);
-            Folha folha = new Folha(doc, logo, p);
+            EmpresaPdf empresa = fonte.empresa();
+            Folha folha = new Folha(doc, empresa, p);
             folha.cabecalho(true);
             folha.dadosDoCliente();
             folha.tabela();
@@ -84,38 +97,15 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
                 folha.assinatura(imagemPng);
             }
             folha.fechar();
-            rodapes(doc, p);
+            rodapes(doc, empresa, p);
             doc.save(saida);
             return saida.toByteArray();
         }
     }
 
-    private static PDImageXObject carregarLogo(PDDocument doc) throws IOException {
-        try (InputStream in = PropostaPdfGerador.class.getResourceAsStream("/pdf/logo.png")) {
-            if (in == null) {
-                throw new IOException("Logo não encontrada.");
-            }
-            return PDImageXObject.createFromByteArray(doc, in.readAllBytes(), "logo");
-        }
-    }
-
-    private void rodapes(PDDocument doc, PropostaDTO p) throws IOException {
-        int total = doc.getNumberOfPages();
-        for (int i = 0; i < total; i++) {
-            try (PDPageContentStream cs = new PDPageContentStream(doc, doc.getPage(i),
-                    PDPageContentStream.AppendMode.APPEND, true)) {
-                cs.setStrokingColor(CIANO);
-                cs.setLineWidth(1.5f);
-                cs.moveTo(MARGEM, 48);
-                cs.lineTo(LARGURA - MARGEM, 48);
-                cs.stroke();
-                String esquerda = "Arte Vidros - " + SLOGAN;
-                String direita = "Proposta " + p.numeroFormatado() + " - página " + (i + 1) + " de " + total;
-                texto(cs, normal, 8, CINZA, MARGEM, 34, esquerda);
-                direita(cs, normal, 8, CINZA, COL_VALOR, 34, direita);
-                texto(cs, normal, 6.5f, CINZA, MARGEM, 22, br.com.artevidros.core.pdf.DocumentoPdf.AVISO_PRIVACIDADE);
-            }
-        }
+    private void rodapes(PDDocument doc, EmpresaPdf empresa, PropostaDTO p) throws IOException {
+        LayoutPdf.rodapes(doc, empresa, MARGEM, "Proposta " + p.numeroFormatado(),
+                br.com.artevidros.core.pdf.DocumentoPdf.AVISO_PRIVACIDADE);
     }
 
     // ----- desenho de texto -----
@@ -190,22 +180,20 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
     /** Estado do desenho: página atual, cursor vertical e fluxo de conteúdo. */
     private final class Folha {
         private final PDDocument doc;
-        private final PDImageXObject logo;
+        private final EmpresaPdf empresa;
         private final PropostaDTO p;
         private PDPageContentStream cs;
         private float y;
 
-        Folha(PDDocument doc, PDImageXObject logo, PropostaDTO p) {
+        Folha(PDDocument doc, EmpresaPdf empresa, PropostaDTO p) {
             this.doc = doc;
-            this.logo = logo;
+            this.empresa = empresa;
             this.p = p;
         }
 
         private void novaPagina() throws IOException {
             fechar();
-            PDPage pagina = new PDPage(PDRectangle.A4);
-            doc.addPage(pagina);
-            cs = new PDPageContentStream(doc, pagina);
+            cs = LayoutPdf.abrir(doc, LayoutPdf.novaPagina(doc));
         }
 
         void fechar() throws IOException {
@@ -218,18 +206,9 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
         void cabecalho(boolean primeira) throws IOException {
             novaPagina();
             if (primeira) {
-                cs.drawImage(logo, MARGEM, ALTURA - MARGEM - 46, 46, 46);
-                texto(cs, negrito, 20, INDIGO, MARGEM + 58, ALTURA - MARGEM - 20, "Arte Vidros");
-                texto(cs, normal, 9, CIANO, MARGEM + 58, ALTURA - MARGEM - 36, SLOGAN);
-                direita(cs, negrito, 16, INDIGO, COL_VALOR, ALTURA - MARGEM - 18, "Proposta " + p.numeroFormatado());
-                direita(cs, normal, 9, CINZA, COL_VALOR, ALTURA - MARGEM - 33, "Emitida em " + FormatoProposta.data(p.emitidaEm()));
-                direita(cs, normal, 9, CINZA, COL_VALOR, ALTURA - MARGEM - 45, p.validade().texto());
-                y = ALTURA - MARGEM - 70;
-                cs.setStrokingColor(INDIGO);
-                cs.setLineWidth(2f);
-                cs.moveTo(MARGEM, y);
-                cs.lineTo(LARGURA - MARGEM, y);
-                cs.stroke();
+                float filete = LayoutPdf.cabecalho(doc, cs, empresa, MARGEM, "Proposta " + p.numeroFormatado(),
+                        "Emitida em " + FormatoProposta.data(p.emitidaEm()), p.validade().texto());
+                y = filete;
                 y -= 24;
                 if (p.status() == StatusOrcamento.RASCUNHO) {
                     texto(cs, negrito, 10, new Color(0xB0, 0x3A, 0x00), MARGEM, y, AVISO_RASCUNHO);
@@ -357,7 +336,7 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
                 texto(cs, normal, 10, CINZA, rotulo, y, "Desconto");
                 direita(cs, normal, 10, Color.BLACK, COL_VALOR - 6, y, "- " + FormatoProposta.moeda(p.desconto()));
             }
-            y -= 14;
+            y -= 28;
             cs.setNonStrokingColor(CIANO);
             cs.addRect(rotulo - 6, y - 8, COL_VALOR - rotulo + 6, 26);
             cs.fill();

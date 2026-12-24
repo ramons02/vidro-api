@@ -3,6 +3,7 @@ package br.com.artevidros.business.recibos;
 import br.com.artevidros.business.contratos.ContratoRenderizador;
 import br.com.artevidros.business.contratos.EmpresaProperties;
 import br.com.artevidros.core.pdf.DocumentoPdf;
+import br.com.artevidros.core.pdf.FonteEmpresaPdf;
 import java.io.IOException;
 import org.springframework.stereotype.Component;
 
@@ -10,15 +11,17 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReciboPdfService {
     private final EmpresaProperties empresa;
+    private final FonteEmpresaPdf fonte;
 
-    public ReciboPdfService(EmpresaProperties empresa) {
+    public ReciboPdfService(EmpresaProperties empresa, FonteEmpresaPdf fonte) {
         this.empresa = empresa;
+        this.fonte = fonte;
     }
 
     byte[] gerar(ReciboModel r) throws IOException {
         String numero = String.format("%04d", r.getNumero());
         String data = ContratoRenderizador.data(r.getDataRecebimento());
-        return new DocumentoPdf(empresa.nome(), "Recibo " + numero)
+        return new DocumentoPdf(fonte.empresa(), "Recibo " + numero)
                 .cabecalho("Recibo nº " + r.getNumero(), data)
                 .espaco(10)
                 .campo("Valor", ContratoRenderizador.moeda(r.getValor()))

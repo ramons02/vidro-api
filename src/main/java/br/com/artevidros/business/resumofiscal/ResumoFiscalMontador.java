@@ -98,7 +98,7 @@ public final class ResumoFiscalMontador {
         return cep != null && cep.length() == 8 ? cep.substring(0, 5) + "-" + cep.substring(5) : String.valueOf(cep);
     }
 
-    static String formatarTelefone(String t) {
+    public static String formatarTelefone(String t) {
         String d = t.replaceAll("\\D", "");
         if (d.length() == 11) {
             return "(" + d.substring(0, 2) + ") " + d.substring(2, 7) + "-" + d.substring(7);
@@ -109,7 +109,7 @@ public final class ResumoFiscalMontador {
         return t;
     }
 
-    static String formatarDocumento(String d) {
+    public static String formatarDocumento(String d) {
         if (d == null) {
             return "";
         }

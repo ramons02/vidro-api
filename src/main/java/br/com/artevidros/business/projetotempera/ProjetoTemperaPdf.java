@@ -1,9 +1,11 @@
 package br.com.artevidros.business.projetotempera;
 
+import br.com.artevidros.core.pdf.EmpresaPdf;
+import br.com.artevidros.core.pdf.FonteEmpresaPdf;
+import br.com.artevidros.core.pdf.LayoutPdf;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -12,13 +14,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
-import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,8 +28,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ProjetoTemperaPdf {
-    private static final String SLOGAN = "Tudo em vidros em um só lugar";
-    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     private static final Color INDIGO = new Color(0x10, 0x00, 0x72);
@@ -48,43 +48,29 @@ public class ProjetoTemperaPdf {
 
     private final PDFont normal = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private final PDFont negrito = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+    private final FonteEmpresaPdf fonte;
+
+    /** Sem cadastro da vidraçaria: cabeçalho só com o nome padrão (testes e uso avulso). */
+    public ProjetoTemperaPdf() {
+        this(FonteEmpresaPdf.padrao());
+    }
+
+    @Autowired
+    public ProjetoTemperaPdf(FonteEmpresaPdf fonte) {
+        this.fonte = fonte;
+    }
 
     public byte[] gerar(ProjetoTemperaDTO projeto, ProjetoTemperaDTO.Grupo grupo) throws IOException {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
-            Folha folha = new Folha(doc, logo(doc), projeto, grupo);
+            EmpresaPdf empresa = fonte.empresa();
+            Folha folha = new Folha(doc, empresa, projeto, grupo);
             folha.cabecalho();
             folha.tabela();
             folha.total();
             folha.fechar();
-            rodapes(doc, projeto);
+            LayoutPdf.rodapes(doc, empresa, MARGEM, "Orçamento " + projeto.numero());
             doc.save(saida);
             return saida.toByteArray();
-        }
-    }
-
-    private static PDImageXObject logo(PDDocument doc) throws IOException {
-        try (InputStream in = ProjetoTemperaPdf.class.getResourceAsStream("/pdf/logo.png")) {
-            if (in == null) {
-                throw new IOException("Logo não encontrada.");
-            }
-            return PDImageXObject.createFromByteArray(doc, in.readAllBytes(), "logo");
-        }
-    }
-
-    private void rodapes(PDDocument doc, ProjetoTemperaDTO p) throws IOException {
-        int total = doc.getNumberOfPages();
-        for (int i = 0; i < total; i++) {
-            try (PDPageContentStream cs = new PDPageContentStream(doc, doc.getPage(i),
-                    PDPageContentStream.AppendMode.APPEND, true)) {
-                cs.setStrokingColor(CIANO);
-                cs.setLineWidth(1.5f);
-                cs.moveTo(MARGEM, 48);
-                cs.lineTo(DIREITA, 48);
-                cs.stroke();
-                texto(cs, normal, 8, CINZA, MARGEM, 34, "Arte Vidros - " + SLOGAN);
-                direita(cs, normal, 8, CINZA, DIREITA, 34,
-                        "Orçamento " + p.numero() + " - página " + (i + 1) + " de " + total);
-            }
         }
     }
 
@@ -174,24 +160,22 @@ public class ProjetoTemperaPdf {
     /** Estado do desenho: página atual, cursor vertical e fluxo de conteúdo. */
     private final class Folha {
         private final PDDocument doc;
-        private final PDImageXObject logo;
+        private final EmpresaPdf empresa;
         private final ProjetoTemperaDTO projeto;
         private final ProjetoTemperaDTO.Grupo grupo;
         private PDPageContentStream cs;
         private float y;
 
-        Folha(PDDocument doc, PDImageXObject logo, ProjetoTemperaDTO projeto, ProjetoTemperaDTO.Grupo grupo) {
+        Folha(PDDocument doc, EmpresaPdf empresa, ProjetoTemperaDTO projeto, ProjetoTemperaDTO.Grupo grupo) {
             this.doc = doc;
-            this.logo = logo;
+            this.empresa = empresa;
             this.projeto = projeto;
             this.grupo = grupo;
         }
 
         private void novaPagina() throws IOException {
             fechar();
-            PDPage pagina = new PDPage(PDRectangle.A4);
-            doc.addPage(pagina);
-            cs = new PDPageContentStream(doc, pagina);
+            cs = LayoutPdf.abrir(doc, LayoutPdf.novaPagina(doc));
         }
 
         void fechar() throws IOException {
@@ -203,19 +187,8 @@ public class ProjetoTemperaPdf {
 
         void cabecalho() throws IOException {
             novaPagina();
-            cs.drawImage(logo, MARGEM, ALTURA - MARGEM - 46, 46, 46);
-            texto(cs, negrito, 20, INDIGO, MARGEM + 58, ALTURA - MARGEM - 20, "Arte Vidros");
-            texto(cs, normal, 9, CIANO, MARGEM + 58, ALTURA - MARGEM - 36, SLOGAN);
-            direita(cs, negrito, 14, INDIGO, DIREITA, ALTURA - MARGEM - 18, "Projeto para têmpera");
-            direita(cs, normal, 9, CINZA, DIREITA, ALTURA - MARGEM - 33, "Orçamento " + projeto.numero());
-            direita(cs, normal, 9, CINZA, DIREITA, ALTURA - MARGEM - 45,
+            y = LayoutPdf.cabecalho(doc, cs, empresa, MARGEM, "Projeto para têmpera", "Orçamento " + projeto.numero(),
                     "Emitido em " + LocalDate.now(FUSO).format(DATA));
-            y = ALTURA - MARGEM - 70;
-            cs.setStrokingColor(INDIGO);
-            cs.setLineWidth(2f);
-            cs.moveTo(MARGEM, y);
-            cs.lineTo(DIREITA, y);
-            cs.stroke();
             y -= 24;
             texto(cs, negrito, 9, CIANO, MARGEM, y, "FORNECEDOR");
             y -= 14;
