@@ -19,6 +19,7 @@ class EnvioAtomicoTest extends PropostaTesteBase {
     @Test
     void falhaNoGeradorMantemRascunhoESemCongelar() throws Exception {
         when(gerador.gerar(any())).thenThrow(new IOException("falha simulada"));
+        when(gerador.gerar(any(), any())).thenThrow(new IOException("falha simulada"));
         long id = orcamentoMisto();
         MvcResult r = enviarBruto(id);
         assertThat(status(r)).isEqualTo(500);
@@ -38,6 +39,7 @@ class EnvioAtomicoTest extends PropostaTesteBase {
     @Test
     void falhaInesperadaTambemDesfazEnvioESemVazarDetalhe() throws Exception {
         when(gerador.gerar(any())).thenThrow(new IllegalStateException("detalhe interno secreto"));
+        when(gerador.gerar(any(), any())).thenThrow(new IllegalStateException("detalhe interno secreto"));
         long id = orcamentoMisto();
         MvcResult r = enviarBruto(id);
         assertThat(status(r)).isEqualTo(500);

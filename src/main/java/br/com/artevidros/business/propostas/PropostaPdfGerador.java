@@ -40,24 +40,36 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
     private static final float RODAPE = 60f;
     private static final float ALTURA_TOTAIS = 110f;
     private static final float ALTURA_ASSINATURA = 170f;
+    private static final float LADO_QR = 90f;
+    private static final float ALTURA_QR = LADO_QR + 40f;
 
     private final PDFont normal = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private final PDFont negrito = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
 
     @Override
     public byte[] gerar(PropostaDTO p) throws IOException {
-        return gerar(p, null);
+        return montar(p, null, null);
+    }
+
+    @Override
+    public byte[] gerar(PropostaDTO p, byte[] qrCodePng) throws IOException {
+        return montar(p, null, qrCodePng);
     }
 
     @Override
     public byte[] gerarAssinada(PropostaDTO p, byte[] imagemPng) throws IOException {
+        return gerarAssinada(p, imagemPng, null);
+    }
+
+    @Override
+    public byte[] gerarAssinada(PropostaDTO p, byte[] imagemPng, byte[] qrCodePng) throws IOException {
         if (p.assinatura() == null || imagemPng == null || imagemPng.length == 0) {
             throw new IOException("Assinatura ausente.");
         }
-        return gerar(p, imagemPng);
+        return montar(p, imagemPng, qrCodePng);
     }
 
-    private byte[] gerar(PropostaDTO p, byte[] imagemPng) throws IOException {
+    private byte[] montar(PropostaDTO p, byte[] imagemPng, byte[] qrCodePng) throws IOException {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
             PDImageXObject logo = carregarLogo(doc);
             Folha folha = new Folha(doc, logo, p);
@@ -65,6 +77,9 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             folha.dadosDoCliente();
             folha.tabela();
             folha.totais();
+            if (qrCodePng != null && qrCodePng.length > 0) {
+                folha.qrCode3d(qrCodePng);
+            }
             if (imagemPng != null) {
                 folha.assinatura(imagemPng);
             }
@@ -286,6 +301,18 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
                 cs.stroke();
                 y -= 12;
             }
+        }
+
+        /** Bloco "Veja em 3D" (HU-28): o QR Code do link do projeto em 3D e uma linha de instrução. */
+        void qrCode3d(byte[] png) throws IOException {
+            garantir(ALTURA_QR);
+            y -= 26;
+            PDImageXObject imagem = PDImageXObject.createFromByteArray(doc, png, "qr3d");
+            cs.drawImage(imagem, MARGEM, y - LADO_QR + 12, LADO_QR, LADO_QR);
+            texto(cs, negrito, 12, INDIGO, MARGEM + LADO_QR + 14, y - 10, "Veja em 3D");
+            texto(cs, normal, 9, CINZA, MARGEM + LADO_QR + 14, y - 26, "Aponte a câmera do celular para o QR Code");
+            texto(cs, normal, 9, CINZA, MARGEM + LADO_QR + 14, y - 38, "e veja o projeto em 3D.");
+            y -= LADO_QR;
         }
 
         /** Bloco de assinatura (HU-14): imagem, momento, nome do cliente e código de verificação. */

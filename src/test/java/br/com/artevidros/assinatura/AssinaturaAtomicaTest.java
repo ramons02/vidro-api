@@ -19,6 +19,7 @@ class AssinaturaAtomicaTest extends AssinaturaTesteBase {
     void falhaNoPdfAssinadoNaoGravaNada() throws Exception {
         long id = orcamentoEnviado();
         doThrow(new IOException("falha simulada")).when(gerador).gerarAssinada(any(), any());
+        doThrow(new IOException("falha simulada")).when(gerador).gerarAssinada(any(), any(), any());
         MvcResult r = assinarBruto(id);
         assertThat(status(r)).isEqualTo(500);
         assertThat(corpo(r).get("mensagem").asString()).isEqualTo("Não foi possível registrar a assinatura. Tente novamente.");
