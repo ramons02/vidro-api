@@ -6,13 +6,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** HU-31 (T002): o que entra no total do ano. FR-001, FR-002, SC-002, CA-1 a CA-4. */
+/** HU-31 (T002): o que entra no total do ano, pelo recebimento. FR-001, SC-002, CA-1, CA-4. */
 class FaturamentoConsultaTest extends FaturamentoTesteBase {
 
     @Test
-    void somaObrasConcluidasNoAnoMaisVendasExternas() throws Exception {
-        obra("10000.00", "2026-02-01");
-        obra("20000.50", "2026-12-31");
+    void somaRecebimentosDoAnoMaisVendasExternas() throws Exception {
+        recebido("10000.00", "2026-02-01");
+        recebido("20000.50", "2026-12-31");
         externa("2026-06-15", "5000.25");
         JsonNode d = faturamento("");
         assertThat(d.get("ano").asInt()).isEqualTo(2026);
@@ -25,9 +25,9 @@ class FaturamentoConsultaTest extends FaturamentoTesteBase {
     }
 
     @Test
-    void conclusaoDeOutroAnoNaoEntra() throws Exception {
-        obra("10000.00", "2025-12-31");
-        obra("7000.00", "2027-01-01");
+    void recebimentoDeOutroAnoNaoEntra() throws Exception {
+        recebido("10000.00", "2025-12-31");
+        recebido("7000.00", "2027-01-01");
         externa("2025-12-31", "300.00");
         externa("2027-01-01", "400.00");
         assertThat(faturamento("").get("faturamento").asString()).isEqualTo("0.00");
@@ -35,27 +35,20 @@ class FaturamentoConsultaTest extends FaturamentoTesteBase {
     }
 
     @Test
-    void obraAprovadaSemDataFicaForaDoTotalEEhInformadaAParte() throws Exception {
-        obra("3000.00", null);
-        obra("1500.50", null);
-        obra("9000.00", "2026-05-05");
-        JsonNode d = faturamento("");
-        assertThat(d.get("faturamento").asString()).isEqualTo("9000.00");
-        assertThat(d.get("semDataConclusao").get("quantidade").asInt()).isEqualTo(2);
-        assertThat(d.get("semDataConclusao").get("valor").asString()).isEqualTo("4500.50");
+    void soReceitaRealizadaAtivaConta() throws Exception {
+        recebido("1000.00", "2026-05-05");
+        lancamento("DESPESA", "REALIZADO", "400.00", "2026-05-06", null);
+        lancamento("RECEITA", "PREVISTO", "9000.00", null, "2026-12-30");
+        recebido("8000.00", "2026-04-04");
+        jdbc.update("UPDATE lancamentos_financeiros SET ativo = false WHERE valor = 8000.00");
+        assertThat(faturamento("").get("faturamento").asString()).isEqualTo("1000.00");
     }
 
     @Test
-    void orcamentoQueNaoEstaAprovadoOuEstaInativoNaoConta() throws Exception {
-        long rascunho = orc("RASCUNHO", "5000.00", null, null);
-        long enviado = orc("ENVIADO", "5000.00", null, null);
-        long inativo = obra("8000.00", "2026-04-04");
-        jdbc.update("UPDATE orcamentos SET ativo = false WHERE id = ?", inativo);
-        assertThat(rascunho + enviado).isPositive();
-        JsonNode d = faturamento("");
-        assertThat(d.get("faturamento").asString()).isEqualTo("0.00");
-        assertThat(d.get("semDataConclusao").get("quantidade").asInt()).isZero();
-        assertThat(d.get("semDataConclusao").get("valor").asString()).isEqualTo("0.00");
+    void obraConcluidaSemRecebimentoNaoConta() throws Exception {
+        long id = aprovadoEm("9000.00", "2026-03-10T12:00:00-03:00");
+        jdbc.update("UPDATE orcamentos SET data_conclusao = '2026-05-05' WHERE id = ?", id);
+        assertThat(faturamento("").get("faturamento").asString()).isEqualTo("0.00");
     }
 
     @Test
@@ -68,7 +61,7 @@ class FaturamentoConsultaTest extends FaturamentoTesteBase {
     @Test
     void semAnoUsaOAnoCorrenteNoFusoDaEmpresa() throws Exception {
         fixar(java.time.LocalDateTime.of(2027, 1, 1, 0, 30));
-        obra("1000.00", "2027-01-01");
+        recebido("1000.00", "2027-01-01");
         JsonNode d = faturamento("");
         assertThat(d.get("ano").asInt()).isEqualTo(2027);
         assertThat(d.get("faturamento").asString()).isEqualTo("1000.00");

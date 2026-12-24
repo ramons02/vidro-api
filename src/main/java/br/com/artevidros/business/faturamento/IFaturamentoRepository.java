@@ -7,10 +7,14 @@ import java.util.Optional;
 
 public interface IFaturamentoRepository {
 
-    /** Limite do ano ou, se não houver, o do último ano anterior cadastrado. */
-    Optional<LimiteAplicavel> limiteAplicavel(int ano);
+    /** Limite vigente na data de referência: o de vigência mais recente que já começou, do ano ou de anos anteriores. */
+    Optional<LimiteAplicavel> limiteAplicavel(int ano, LocalDate referencia);
 
-    void salvarLimite(int ano, BigDecimal valor);
+    void salvarLimite(int ano, BigDecimal valor, LocalDate vigenciaInicio);
+
+    Optional<LocalDate> buscarAbertura();
+
+    void salvarAbertura(LocalDate dataAbertura);
 
     long inserirVenda(LocalDate data, BigDecimal valor, String descricao, long usuarioId);
 
@@ -23,5 +27,5 @@ public interface IFaturamentoRepository {
 
     List<VendaExternaDTO> listarVendas(LocalDate inicio, LocalDate fim);
 
-    record LimiteAplicavel(int anoDoLimite, BigDecimal valor) {}
+    record LimiteAplicavel(int anoDoLimite, BigDecimal valor, LocalDate vigenciaInicio) {}
 }

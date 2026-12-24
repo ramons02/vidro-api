@@ -38,6 +38,17 @@ public class FaturamentoController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Limite salvo.", null, null));
     }
 
+    @GetMapping("/configuracao")
+    public ResponseEntity<ApiResponse<ConfiguracaoDTO>> configuracao() {
+        return ResponseEntity.ok(new ApiResponse<>(true, "Configuração do MEI.", service.configuracao(), null));
+    }
+
+    @PutMapping("/configuracao")
+    public ResponseEntity<ApiResponse<Void>> salvarConfiguracao(@RequestBody ConfiguracaoRequest req) {
+        service.salvarConfiguracao(req);
+        return ResponseEntity.ok(new ApiResponse<>(true, "Configuração salva.", null, null));
+    }
+
     @GetMapping("/vendas-externas")
     public ResponseEntity<ApiResponse<List<VendaExternaDTO>>> listar(@RequestParam(name = "ano", required = false) Integer ano) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Vendas externas.", service.listar(ano), null));

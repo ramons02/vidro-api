@@ -18,6 +18,8 @@ public class FaturamentoValidation {
     static final String MSG_DATA_FUTURA = "A data não pode ser futura.";
     static final String MSG_DATA = "Informe a data da venda.";
     static final String MSG_DESCRICAO = "Informe a descrição (até 120 caracteres).";
+    static final String MSG_VIGENCIA = "A vigência deve estar dentro do ano do limite.";
+    static final String MSG_ABERTURA = "Informe uma data de abertura válida.";
     static final String MSG_ANO = "Informe um ano válido.";
     private static final int ANO_MIN = 2000;
     private static final int ANO_MAX = 2100;
@@ -34,6 +36,21 @@ public class FaturamentoValidation {
         BigDecimal v = valor(valor, erros);
         lancar(erros);
         return v;
+    }
+
+    /** A vigência, se informada, cai dentro do ano do limite. */
+    public LocalDate vigencia(int ano, LocalDate vigencia) {
+        if (vigencia != null && vigencia.getYear() != ano) {
+            throw new CamposInvalidosException(MSG_VIGENCIA, List.of(new ErroCampo("vigenciaInicio", MSG_VIGENCIA)));
+        }
+        return vigencia;
+    }
+
+    public LocalDate abertura(LocalDate abertura) {
+        if (abertura != null && (abertura.getYear() < ANO_MIN || abertura.getYear() > ANO_MAX)) {
+            throw new CamposInvalidosException(MSG_ABERTURA, List.of(new ErroCampo("dataAbertura", MSG_ABERTURA)));
+        }
+        return abertura;
     }
 
     /** Valida data, valor e descrição de uma vez; devolve os valores normalizados. */

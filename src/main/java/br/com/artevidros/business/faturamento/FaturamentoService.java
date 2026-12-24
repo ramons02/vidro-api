@@ -29,17 +29,35 @@ public class FaturamentoService {
 
     public FaturamentoDTO consultar(Integer ano) {
         int a = anoOuCorrente(ano);
-        IFaturamentoRepository.LimiteAplicavel limite = repository.limiteAplicavel(a)
+        IFaturamentoRepository.LimiteAplicavel limite = repository.limiteAplicavel(a, referencia(a, relogio.hoje()))
                 .orElseThrow(() -> new HttpException(HttpStatus.UNPROCESSABLE_CONTENT, MSG_SEM_LIMITE));
         BigDecimal total = consulta.faturamento(LocalDate.of(a, 1, 1), LocalDate.of(a + 1, 1, 1));
-        IFaturamentoConsulta.SemData sem = consulta.semDataConclusao();
+        Integer meses = repository.buscarAbertura().filter(ab -> ab.getYear() == a)
+                .map(CalculoFaturamento::mesesNoAnoDeAbertura).filter(m -> m < 12).orElse(null);
         return CalculoFaturamento.calcular(a, total, limite.valor(), limite.anoDoLimite() == a ? null : limite.anoDoLimite(),
-                sem.quantidade(), sem.valor());
+                meses, limite.vigenciaInicio());
+    }
+
+    /** Data em que se avalia a vigência: hoje no ano corrente, o fim do ano nos passados e o começo nos futuros. */
+    private static LocalDate referencia(int ano, LocalDate hoje) {
+        if (ano < hoje.getYear()) {
+            return LocalDate.of(ano, 12, 31);
+        }
+        return ano > hoje.getYear() ? LocalDate.of(ano, 1, 1) : hoje;
     }
 
     public void salvarLimite(int ano, LimiteRequest req) {
         validation.ano(ano);
-        repository.salvarLimite(ano, validation.limite(req == null ? null : req.valor()));
+        BigDecimal valor = validation.limite(req == null ? null : req.valor());
+        repository.salvarLimite(ano, valor, validation.vigencia(ano, req.vigenciaInicio()));
+    }
+
+    public ConfiguracaoDTO configuracao() {
+        return new ConfiguracaoDTO(repository.buscarAbertura().orElse(null));
+    }
+
+    public void salvarConfiguracao(ConfiguracaoRequest req) {
+        repository.salvarAbertura(validation.abertura(req == null ? null : req.dataAbertura()));
     }
 
     public List<VendaExternaDTO> listar(Integer ano) {

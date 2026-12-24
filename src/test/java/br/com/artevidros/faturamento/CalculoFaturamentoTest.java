@@ -15,7 +15,7 @@ class CalculoFaturamentoTest {
     private static final BigDecimal LIMITE = new BigDecimal("81000.00");
 
     private static FaturamentoDTO calc(String faturamento) {
-        return CalculoFaturamento.calcular(2026, new BigDecimal(faturamento), LIMITE, null, 0, BigDecimal.ZERO);
+        return CalculoFaturamento.calcular(2026, new BigDecimal(faturamento), LIMITE, null, null, null);
     }
 
     /** Limiar de 80% de 81.000,00 é 64.800,00; limiar de 100% é 81.000,00. */
@@ -53,7 +53,7 @@ class CalculoFaturamentoTest {
         assertThat(calc("40545.00").percentual().toPlainString()).isEqualTo("50.1");
         assertThat(calc("40522.50").percentual().toPlainString()).isEqualTo("50.0");
         // 0,25 de 200,00 = 0,125% vira 0,1
-        FaturamentoDTO meio = CalculoFaturamento.calcular(2026, new BigDecimal("0.25"), new BigDecimal("200.00"), null, 0, BigDecimal.ZERO);
+        FaturamentoDTO meio = CalculoFaturamento.calcular(2026, new BigDecimal("0.25"), new BigDecimal("200.00"), null, null, null);
         assertThat(meio.percentual().toPlainString()).isEqualTo("0.1");
     }
 
@@ -83,12 +83,46 @@ class CalculoFaturamentoTest {
     }
 
     @Test
-    void carregaObrasSemDataEOAnoDoLimiteHerdado() {
-        FaturamentoDTO d = CalculoFaturamento.calcular(2029, new BigDecimal("1000.00"), new BigDecimal("140000.00"), 2028, 2,
-                new BigDecimal("5000.00"));
-        assertThat(d.semDataConclusao().quantidade()).isEqualTo(2);
-        assertThat(d.semDataConclusao().valor().toPlainString()).isEqualTo("5000.00");
+    void carregaOAnoDoLimiteHerdadoEAVigencia() {
+        FaturamentoDTO d = CalculoFaturamento.calcular(2029, new BigDecimal("1000.00"), new BigDecimal("140000.00"), 2028, null,
+                java.time.LocalDate.of(2028, 1, 1));
         assertThat(d.limiteHerdadoDe()).isEqualTo(2028);
+        assertThat(d.vigenciaInicio()).isEqualTo(java.time.LocalDate.of(2028, 1, 1));
         assertThat(d.ano()).isEqualTo(2029);
+        assertThat(d.mesesProporcionais()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"12, 81000.00", "8, 54000.00", "1, 6750.00", "6, 40500.00"})
+    void limiteProporcionalNoAnoDeAbertura(int meses, String esperado) {
+        // 81.000,00 / 12 = 6.750,00 por mês; o mês da abertura conta inteiro.
+        assertThat(CalculoFaturamento.limiteProporcional(LIMITE, meses).toPlainString()).isEqualTo(esperado);
+    }
+
+    @Test
+    void proporcionalUsaHalfUp() {
+        // 100.000,00 x 7 / 12 = 58.333,333... vira 58.333,33; 110.000,00 x 5 / 12 = 45.833,333... vira 45.833,33
+        assertThat(CalculoFaturamento.limiteProporcional(new BigDecimal("100000.00"), 7).toPlainString()).isEqualTo("58333.33");
+        assertThat(CalculoFaturamento.limiteProporcional(new BigDecimal("110000.00"), 5).toPlainString()).isEqualTo("45833.33");
+        // 0,18 x 5 / 12 = 0,075 vira 0,08
+        assertThat(CalculoFaturamento.limiteProporcional(new BigDecimal("0.18"), 5).toPlainString()).isEqualTo("0.08");
+    }
+
+    @Test
+    void mesesDeAberturaContamDoMesDaAberturaAteDezembro() {
+        assertThat(CalculoFaturamento.mesesNoAnoDeAbertura(java.time.LocalDate.of(2026, 5, 10))).isEqualTo(8);
+        assertThat(CalculoFaturamento.mesesNoAnoDeAbertura(java.time.LocalDate.of(2026, 12, 31))).isEqualTo(1);
+        assertThat(CalculoFaturamento.mesesNoAnoDeAbertura(java.time.LocalDate.of(2026, 1, 1))).isEqualTo(12);
+    }
+
+    @Test
+    void avisoUsaOLimiteProporcional() {
+        // limite anual 81.000,00 e 8 meses: limite efetivo 54.000,00; 43.200,00 é 80% dele.
+        FaturamentoDTO d = CalculoFaturamento.calcular(2026, new BigDecimal("43200.00"), LIMITE, null, 8, null);
+        assertThat(d.limite().toPlainString()).isEqualTo("54000.00");
+        assertThat(d.limiteAnual().toPlainString()).isEqualTo("81000.00");
+        assertThat(d.mesesProporcionais()).isEqualTo(8);
+        assertThat(d.aviso()).isEqualTo(AvisoLimite.ATENCAO);
+        assertThat(d.percentual().toPlainString()).isEqualTo("80.0");
     }
 }
