@@ -190,7 +190,7 @@ public class PropostaService implements IPropostaService {
         return new OrcamentoDTO(o.id(), o.idLocal(), o.numero(), o.numeroFormatado(), o.clienteId(), o.clienteNome(),
                 o.descricao(), StatusOrcamento.ENVIADO, o.percentualInstalacao(), o.validadeDias(), o.areaTotalM2(), o.valorItens(),
                 o.valorInstalacao(), o.valorTotal(), o.versao(), o.atualizadoEm(), o.congeladoEm(), enviadoEm, validoAte,
-                o.itens());
+                o.desconto(), o.formaPagamento(), o.dataConclusao(), o.itens());
     }
 
     private void exigirItensComValor(OrcamentoDTO o) {
@@ -309,7 +309,8 @@ public class PropostaService implements IPropostaService {
         return new PropostaDTO(o.numeroFormatado(), o.status(), emitida,
                 new PropostaDTO.Validade(o.validadeDias(), o.validoAte(), validadeTexto),
                 new PropostaDTO.Cliente(o.clienteNome()), o.descricao(), itens, o.valorItens(),
-                new PropostaDTO.Instalacao(o.percentualInstalacao(), o.valorInstalacao()), o.valorTotal(), resumoAssinatura(o.id()));
+                new PropostaDTO.Instalacao(o.percentualInstalacao(), o.valorInstalacao()),
+                o.desconto(), o.formaPagamento() == null ? null : o.formaPagamento().rotulo(), o.valorTotal(), resumoAssinatura(o.id()));
     }
 
     private PropostaDTO.Assinatura resumoAssinatura(Long orcamentoId) {

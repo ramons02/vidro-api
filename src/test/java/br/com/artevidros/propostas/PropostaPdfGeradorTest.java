@@ -88,7 +88,7 @@ class PropostaPdfGeradorTest {
         PropostaDTO base = ExemplosProposta.exemplo(StatusOrcamento.ENVIADO);
         PropostaDTO estranho = new PropostaDTO(base.numeroFormatado(), base.status(), base.emitidaEm(), base.validade(),
                 new PropostaDTO.Cliente("Cliente \uD83D\uDE00 \u4E2D"), base.descricao(), base.itens(), base.valorItens(),
-                base.instalacao(), base.valorTotal(), null);
+                base.instalacao(), base.desconto(), base.formaPagamento(), base.valorTotal(), null);
         String t = texto(gerador.gerar(estranho));
         assertThat(t).contains("Cliente");
     }
@@ -98,7 +98,7 @@ class PropostaPdfGeradorTest {
         PropostaDTO base = ExemplosProposta.exemplo(StatusOrcamento.ENVIADO);
         String longa = "Cobertura de vidro laminado para a varanda gourmet com estrutura de aluminio ".repeat(4).trim();
         PropostaDTO p = new PropostaDTO(base.numeroFormatado(), base.status(), base.emitidaEm(), base.validade(), base.cliente(),
-                longa, base.itens(), base.valorItens(), base.instalacao(), base.valorTotal(), null);
+                longa, base.itens(), base.valorItens(), base.instalacao(), base.desconto(), base.formaPagamento(), base.valorTotal(), null);
         String t = texto(gerador.gerar(p)).replace("\n", " ").replaceAll("\\s+", " ");
         assertThat(t).contains(longa.substring(0, 60)).contains(longa.substring(longa.length() - 40));
     }

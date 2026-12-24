@@ -26,6 +26,21 @@ public final class NormalizacaoCliente {
         return valor.trim();
     }
 
+    /** UF em maiúsculas; vazio vira nulo. */
+    public static String uf(String valor) {
+        String t = textoOpcional(valor);
+        return t == null ? null : t.toUpperCase(Locale.ROOT);
+    }
+
+    /** CEP sem ponto, hífen e espaços; vazio vira nulo. Não valida. */
+    public static String cep(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        String limpo = valor.replaceAll("[.\\-\\s]", "");
+        return limpo.isEmpty() ? null : limpo;
+    }
+
     /** Minúsculas e sem acento, usado em {@code nome_busca} e no termo digitado. */
     public static String paraBusca(String valor) {
         String semAcento = MARCAS.matcher(Normalizer.normalize(nome(valor), Normalizer.Form.NFD)).replaceAll("");

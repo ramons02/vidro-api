@@ -16,7 +16,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /** Sobe um PostgreSQL real em contêiner, uma única vez para todas as classes de teste. */
 @SpringBootTest(properties = {
         "app.jwt.secret=segredo-de-teste-com-mais-de-trinta-e-dois-caracteres",
-        "app.auth.cookie-seguro=true"
+        "app.auth.cookie-seguro=true",
+        "arte-vidros.chave-dados=chave-de-teste-com-mais-de-trinta-e-dois-caracteres"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 public abstract class IntegracaoBase {

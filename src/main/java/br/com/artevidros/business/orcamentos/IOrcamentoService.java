@@ -12,6 +12,12 @@ public interface IOrcamentoService {
     /** Salva o rascunho: confere a versão, recalcula tudo com os preços vigentes e soma 1 à versão. */
     OrcamentoDTO salvar(Long id, OrcamentoRequest req);
 
+    /**
+     * Grava ou apaga (texto vazio ou nulo) a data de conclusão da obra de um orçamento Aprovado (HU-30). A data fica entre
+     * a aprovação e hoje e não altera valores.
+     */
+    OrcamentoDTO definirConclusao(Long id, String dataConclusao);
+
     /** Rascunho com o horário da última edição aceita, como a base de sincronização o leva ao aparelho. */
     record RascunhoSincronizado(OrcamentoDTO orcamento, java.time.OffsetDateTime editadoEm) {}
 

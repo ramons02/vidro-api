@@ -1,0 +1,13 @@
+{
+  "versao": 1,
+  "descricao": "Vetores do total com desconto (HU-30). Copia identica em vidro-app/src/tests/fixtures. Decimais em texto com ponto. valido=false: desconto recusado.",
+  "total": [
+    { "caso": "D1", "valorItens": "2216.40", "instalacao": "332.46", "desconto": "100.00", "valido": true, "total": "2448.86" },
+    { "caso": "D2", "valorItens": "2216.40", "instalacao": "332.46", "desconto": "0.00", "valido": true, "total": "2548.86" },
+    { "caso": "D3", "valorItens": "2216.40", "instalacao": "332.46", "desconto": "2548.86", "valido": true, "total": "0.00" },
+    { "caso": "D4", "valorItens": "2216.40", "instalacao": "332.46", "desconto": "2548.87", "valido": false },
+    { "caso": "D5", "valorItens": "2216.40", "instalacao": "332.46", "desconto": "-0.01", "valido": false },
+    { "caso": "D6", "valorItens": "10.30", "instalacao": "1.55", "desconto": "0.01", "valido": true, "total": "11.84" },
+    { "caso": "D7", "valorItens": "100.00", "instalacao": "0.00", "desconto": "10.005", "valido": false }
+  ]
+}

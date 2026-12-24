@@ -34,6 +34,9 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
         o.setValorItens(rs.getObject("valor_itens", BigDecimal.class));
         o.setValorInstalacao(rs.getObject("valor_instalacao", BigDecimal.class));
         o.setValorTotal(rs.getObject("valor_total", BigDecimal.class));
+        o.setDesconto(rs.getObject("desconto", BigDecimal.class));
+        o.setFormaPagamento(FormaPagamento.ler(rs.getString("forma_pagamento")));
+        o.setDataConclusao(rs.getObject("data_conclusao", java.time.LocalDate.class));
         o.setVersao(rs.getInt("versao"));
         o.setAtualizadoEm(rs.getObject("atualizado_em", OffsetDateTime.class));
         o.setEditadoEm(rs.getObject("editado_em", OffsetDateTime.class));
@@ -95,20 +98,29 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
     @Override
     public Optional<Long> inserir(OrcamentoModel o) {
         return jdbc.query("INSERT INTO orcamentos (id_local, cliente_id, descricao, status, percentual_instalacao,"
-                + " validade_dias, area_total_m2, valor_itens, valor_instalacao, valor_total)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id_local) DO NOTHING RETURNING id",
+                + " validade_dias, area_total_m2, valor_itens, valor_instalacao, valor_total, desconto, forma_pagamento)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id_local) DO NOTHING RETURNING id",
                 (rs, n) -> rs.getLong("id"), o.getIdLocal(), o.getClienteId(), o.getDescricao(), o.getStatus().name(),
                 o.getPercentualInstalacao(), o.getValidadeDias(), o.getAreaTotalM2(), o.getValorItens(),
-                o.getValorInstalacao(), o.getValorTotal()).stream().findFirst();
+                o.getValorInstalacao(), o.getValorTotal(), o.getDesconto(), nomeForma(o)).stream().findFirst();
     }
 
     @Override
     public void atualizar(OrcamentoModel o) {
         jdbc.update("UPDATE orcamentos SET cliente_id = ?, descricao = ?, percentual_instalacao = ?, validade_dias = ?,"
-                + " area_total_m2 = ?, valor_itens = ?, valor_instalacao = ?, valor_total = ?, versao = versao + 1,"
+                + " area_total_m2 = ?, valor_itens = ?, valor_instalacao = ?, valor_total = ?, desconto = ?, forma_pagamento = ?, versao = versao + 1,"
                 + " atualizado_em = now(), editado_em = now() WHERE id = ?", o.getClienteId(), o.getDescricao(), o.getPercentualInstalacao(),
                 o.getValidadeDias(), o.getAreaTotalM2(), o.getValorItens(), o.getValorInstalacao(), o.getValorTotal(),
-                o.getId());
+                o.getDesconto(), nomeForma(o), o.getId());
+    }
+
+    private static String nomeForma(OrcamentoModel o) {
+        return o.getFormaPagamento() == null ? null : o.getFormaPagamento().name();
+    }
+
+    @Override
+    public void definirDataConclusao(long id, java.time.LocalDate data) {
+        jdbc.update("UPDATE orcamentos SET data_conclusao = ?, atualizado_em = now() WHERE id = ?", data, id);
     }
 
     @Override

@@ -4,10 +4,11 @@ import br.com.artevidros.business.orcamentos.StatusOrcamento;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Folha da proposta: o mesmo conteúdo do PDF. Valores decimais saem como texto com ponto. Sem dados de contato. */
+/** Folha da proposta: o mesmo conteúdo do PDF. Valores decimais saem como texto com ponto. O {@code desconto} (reais, "0.00" se não houver) já está descontado em
+ * {@code valorTotal}; {@code formaPagamento} é o rótulo (por exemplo "Pix") ou nulo (HU-30). Sem dados de contato. */
 public record PropostaDTO(String numeroFormatado, StatusOrcamento status, LocalDate emitidaEm, Validade validade,
         Cliente cliente, String descricao, List<Item> itens, String valorItens, Instalacao instalacao,
-        String valorTotal, Assinatura assinatura) {
+        String desconto, String formaPagamento, String valorTotal, Assinatura assinatura) {
 
     public record Validade(int dias, LocalDate validoAte, String texto) {}
 

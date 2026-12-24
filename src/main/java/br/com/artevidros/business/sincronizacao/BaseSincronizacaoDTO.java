@@ -11,7 +11,7 @@ public record BaseSincronizacaoDTO(OffsetDateTime geradaEm, boolean completa, Li
         List<RascunhoSincronizado> orcamentos, Removidos removidos, List<Aviso> avisos) {
 
     /** Só o necessário do cliente (LGPD, FR-018). */
-    public record ClienteBase(Long id, String nome, String telefone, String endereco, String cidade) {}
+    public record ClienteBase(Long id, String nome, String telefone, String endereco, String cidade, String tipoDocumento) {}
 
     public record MaterialBase(Long id, String nome, String categoria, String unidade, String preco,
             Integer espessuraMm, boolean temperado) {}

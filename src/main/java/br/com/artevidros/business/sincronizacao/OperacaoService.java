@@ -67,7 +67,7 @@ public class OperacaoService implements IOperacaoService {
         ClienteRequest base = ler(op.dados(), ClienteRequest.class);
         String idLocal = primeiroPreenchido(op.idLocal(), base.idLocal(), chave.toString());
         var r = clientes.cadastrar(new ClienteRequest(base.nome(), base.telefone(), base.email(), base.endereco(),
-                base.cidade(), idLocal));
+                base.cidade(), idLocal, base.documento(), base.numero(), base.bairro(), base.uf(), base.cep()));
         return new ResultadoOperacaoDTO(chave, ResultadoOperacao.APLICADA, null, null, null, null, false, null, null,
                 r.cliente().getId());
     }
@@ -77,7 +77,7 @@ public class OperacaoService implements IOperacaoService {
         Long clienteId = resolverCliente(base.clienteId(), op.clienteIdLocal());
         String idLocal = primeiroPreenchido(op.idLocal(), base.idLocal(), chave.toString());
         var r = orcamentos.criar(new OrcamentoRequest(idLocal, clienteId, base.descricao(), base.percentualInstalacao(),
-                base.validadeDias(), null, base.itens()));
+                base.validadeDias(), null, base.itens(), base.desconto(), base.formaPagamento()));
         if (r.criado()) {
             orcamentos.registrarEdicao(r.orcamento().id(), conflitos.limitar(op.editadoEm(), relogio.agora()));
         }
@@ -102,7 +102,7 @@ public class OperacaoService implements IOperacaoService {
                     String.format(MSG_DESCARTADA, quando));
         }
         orcamentos.salvar(estado.id(), new OrcamentoRequest(null, clienteId, base.descricao(), base.percentualInstalacao(),
-                base.validadeDias(), estado.versao(), base.itens()));
+                base.validadeDias(), estado.versao(), base.itens(), base.desconto(), base.formaPagamento()));
         orcamentos.registrarEdicao(estado.id(), conflitos.limitar(op.editadoEm(), agora));
         OrcamentoDTO o = orcamentos.buscarPorId(estado.id());
         if (decisao == ConflitoResolver.Decisao.APLICAR_COM_AVISO) {

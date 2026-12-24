@@ -112,7 +112,8 @@ public class BaseSincronizacaoService implements IBaseSincronizacaoService {
     }
 
     private static ClienteBase cliente(ClienteModel c) {
-        return new ClienteBase(c.getId(), c.getNome(), c.getTelefone(), c.getEndereco(), c.getCidade());
+        return new ClienteBase(c.getId(), c.getNome(), c.getTelefone(), c.getEndereco(), c.getCidade(),
+                br.com.artevidros.business.clientes.DocumentoFiscal.tipo(c.getDocumento()));
     }
 
     private static MaterialBase material(MaterialModel m) {

@@ -20,7 +20,7 @@ final class ExemplosProposta {
                 List.of(new PropostaDTO.Item(1, "Vidro Temperado incolor 8mm", "120,0 x 190,0 cm, 1 un", "866.40"),
                         new PropostaDTO.Item(2, "Janela 4 folhas, Suprema 25, Branco",
                                 "Vão 200,0 x 120,0 cm, vidro Temperado incolor 8mm", "1668.96")),
-                "2535.36", new PropostaDTO.Instalacao("15.00", "380.30"), "2915.66", null);
+                "2535.36", new PropostaDTO.Instalacao("15.00", "380.30"), "0.00", null, "2915.66", null);
     }
 
     static PropostaDTO comItens(int quantidade) {
@@ -30,6 +30,6 @@ final class ExemplosProposta {
             itens.add(new PropostaDTO.Item(i, "Vidro item numero " + i, "100,0 x 100,0 cm, 1 un", "10.00"));
         }
         return new PropostaDTO(base.numeroFormatado(), base.status(), base.emitidaEm(), base.validade(), base.cliente(),
-                base.descricao(), itens, "100.00", base.instalacao(), base.valorTotal(), null);
+                base.descricao(), itens, "100.00", base.instalacao(), "0.00", null, base.valorTotal(), null);
     }
 }
