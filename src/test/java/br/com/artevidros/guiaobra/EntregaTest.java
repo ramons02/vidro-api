@@ -72,6 +72,11 @@ class EntregaTest extends GuiaObraTesteBase {
         concluirTudo(id);
         for (byte[] ruim : new byte[][] {ImagensTeste.pesada(), "nao e png".getBytes(), ImagensTeste.transparente(100, 50), new byte[0]}) {
             var r = entregarBruto(id, ruim);
+            if (ruim.length > 512 * 1024) {
+                // acima de 1 MiB em base64, o limite de corpo recusa antes do validador
+                assertThat(status(r)).isEqualTo(413);
+                continue;
+            }
             assertThat(status(r)).isEqualTo(400);
             assertThat(corpo(r).get("mensagem").asString()).isEqualTo("Assinatura inválida.");
         }
