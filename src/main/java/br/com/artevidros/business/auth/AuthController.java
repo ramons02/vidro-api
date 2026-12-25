@@ -22,15 +22,18 @@ public class AuthController {
 
     private final AuthService service;
     private final AuthProperties props;
+    private final ClienteIp clienteIp;
 
-    public AuthController(AuthService service, AuthProperties props) {
+    public AuthController(AuthService service, AuthProperties props, ClienteIp clienteIp) {
         this.service = service;
         this.props = props;
+        this.clienteIp = clienteIp;
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<LoginDTO>> login(@RequestBody LoginRequest req) {
-        return resposta(service.login(req), "Login realizado.");
+    public ResponseEntity<ApiResponse<LoginDTO>> login(@RequestBody LoginRequest req,
+            jakarta.servlet.http.HttpServletRequest http) {
+        return resposta(service.login(req, clienteIp.resolver(http)), "Login realizado.");
     }
 
     @PostMapping("/renovar")

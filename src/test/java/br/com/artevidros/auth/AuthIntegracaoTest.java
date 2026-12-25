@@ -101,21 +101,18 @@ class AuthIntegracaoTest extends IntegracaoBase {
         mvc.perform(post("/api/auth/sair").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
     }
 
-    // FR-009
+    // FR-009: cinco falhas da mesma origem na mesma conta travam so esse par, com resposta uniforme
     @Test
-    void cincoFalhasBloqueiamPorQuinzeMinutosAteComSenhaCorreta() throws Exception {
+    void cincoFalhasDoMesmoParTravamSoEssaOrigem() throws Exception {
         criarUsuario("dono@exemplo.com.br", SENHA);
         for (int i = 0; i < 5; i++) {
             assertThat(login("dono@exemplo.com.br", "Errada" + i, false).getResponse().getStatus()).isEqualTo(401);
         }
-        MvcResult bloqueada = login("dono@exemplo.com.br", SENHA, false);
-        assertThat(bloqueada.getResponse().getStatus()).isEqualTo(429);
-        assertThat(corpo(bloqueada).get("mensagem").asString()).startsWith("Muitas tentativas. Tente novamente em");
-        OffsetDateTime ate = jdbc.queryForObject("SELECT bloqueado_ate FROM usuarios", OffsetDateTime.class);
-        assertThat(Duration.between(OffsetDateTime.now(), ate).toMinutes()).isBetween(13L, 15L);
-        jdbc.update("UPDATE usuarios SET bloqueado_ate = now() - interval '1 minute'");
-        assertThat(login("dono@exemplo.com.br", SENHA, false).getResponse().getStatus()).isEqualTo(200);
+        MvcResult travada = login("dono@exemplo.com.br", SENHA, false);
+        assertThat(travada.getResponse().getStatus()).isEqualTo(401);
+        assertThat(corpo(travada).get("mensagem").asString()).isEqualTo("E-mail ou senha inválidos.");
         assertThat(jdbc.queryForObject("SELECT tentativas_falhas FROM usuarios", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT bloqueado_ate IS NULL FROM usuarios", Boolean.class)).isTrue();
     }
 
     // FR-010

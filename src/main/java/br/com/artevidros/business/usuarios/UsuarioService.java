@@ -27,15 +27,18 @@ public class UsuarioService extends GenericService<UsuarioModel, UsuarioListaDTO
     private final PasswordEncoder encoder;
     private final ISessaoRepository sessoes;
     private final Clock clock;
+    private final br.com.artevidros.business.auth.ControleTentativasLogin tentativas;
     private final long diasValidadeProvisoria;
 
     public UsuarioService(IUsuarioRepository repository, UsuarioMapper mapper, IUsuarioValidation validation,
             PasswordEncoder encoder, ISessaoRepository sessoes, Clock clock,
+            br.com.artevidros.business.auth.ControleTentativasLogin tentativas,
             @Value("${app.auth.senha-provisoria-dias}") long diasValidadeProvisoria) {
         super(repository, "Usuário");
         this.mapper = mapper;
         this.validation = validation;
         this.encoder = encoder;
+        this.tentativas = tentativas;
         this.sessoes = sessoes;
         this.clock = clock;
         this.diasValidadeProvisoria = diasValidadeProvisoria;
@@ -92,6 +95,7 @@ public class UsuarioService extends GenericService<UsuarioModel, UsuarioListaDTO
             throw new CamposInvalidosException(erros);
         }
         repository.definirSenha(id, encoder.encode(senhaNova), false, null);
+        tentativas.limparConta(achado.get().getEmail());
         return true;
     }
 
@@ -125,6 +129,7 @@ public class UsuarioService extends GenericService<UsuarioModel, UsuarioListaDTO
         repository.definirSenha(id, encoder.encode(senha), true,
                 OffsetDateTime.now(clock).plusDays(diasValidadeProvisoria));
         sessoes.revogarTodasDoUsuario(id, OffsetDateTime.now(clock));
+        tentativas.limparConta(u.getEmail());
         return new SenhaRedefinida(u.getNome(), new SenhaProvisoriaDTO(senha));
     }
 
@@ -147,6 +152,7 @@ public class UsuarioService extends GenericService<UsuarioModel, UsuarioListaDTO
         UsuarioModel u = buscarOuNaoEncontrado(id);
         repository.definirAtivo(id, true);
         repository.zerarFalhas(id);
+        tentativas.limparConta(u.getEmail());
         u.setAtivo(true);
         return mapper.toDto(u, logadoId);
     }
