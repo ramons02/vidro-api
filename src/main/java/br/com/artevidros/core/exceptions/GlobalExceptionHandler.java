@@ -1,5 +1,6 @@
 package br.com.artevidros.core.exceptions;
 
+import br.com.artevidros.config.LimiteCorpoFilter;
 import br.com.artevidros.core.controllers.response.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,8 +54,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpException.class)
     public ResponseEntity<ApiResponse<Object>> handleHttp(HttpException e) {
-        return ResponseEntity.status(e.getStatus())
-                .body(new ApiResponse<>(false, e.getMessage(), e.getDados(), List.of(e.getMessage())));
+        ResponseEntity.BodyBuilder b = ResponseEntity.status(e.getStatus());
+        e.getCabecalhos().forEach(b::header);
+        return b.body(new ApiResponse<>(false, e.getMessage(), e.getDados(), List.of(e.getMessage())));
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -69,6 +71,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiResponse<Void>> handleRequisicaoInvalida(Exception e) {
+        if (corpoGrande(e)) {
+            return resposta(HttpStatus.CONTENT_TOO_LARGE, LimiteCorpoFilter.MENSAGEM);
+        }
         return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida");
     }
 
@@ -92,11 +97,25 @@ public class GlobalExceptionHandler {
     /** Erros do próprio Spring (rota inexistente, método não permitido) mantêm o seu status. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGenerico(Exception e) {
+        if (corpoGrande(e)) {
+            return resposta(HttpStatus.CONTENT_TOO_LARGE, LimiteCorpoFilter.MENSAGEM);
+        }
         if (e instanceof org.springframework.web.ErrorResponse erro && erro.getStatusCode().is4xxClientError()) {
             return resposta(erro.getStatusCode(), "Requisição não atendida");
         }
         LOG.error("Erro não tratado", e);
         return resposta(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno. Tente novamente mais tarde.");
+    }
+
+    /** Leitura cortada pelo limite de corpo (filtro): vira 413, sem ecoar nada do que foi enviado. */
+    private static boolean corpoGrande(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof LimiteCorpoFilter.CorpoGrandeException
+                    || t instanceof org.springframework.web.multipart.MaxUploadSizeExceededException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private ResponseEntity<ApiResponse<Void>> resposta(HttpStatusCode status, String mensagem) {

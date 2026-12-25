@@ -18,6 +18,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @SpringBootTest(properties = {
         "app.jwt.secret=segredo-de-teste-com-mais-de-trinta-e-dois-caracteres",
         "app.auth.cookie-seguro=true",
+        "app.auth.atraso-passo-ms=2",
+        "app.auth.atraso-max-ms=20",
         "arte-vidros.chave-dados=chave-de-teste-com-mais-de-trinta-e-dois-caracteres"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
@@ -47,6 +49,8 @@ public abstract class IntegracaoBase {
     @Autowired
     protected EnviadorEmailFake emails;
     @Autowired
+    protected br.com.artevidros.business.auth.ControleTentativasLogin controleLogin;
+    @Autowired
     protected CifradorCampo cifradorDeTeste;
 
     /** Valor cifrado como a aplicação grava (os dados pessoais nunca ficam em claro no banco). */
@@ -68,6 +72,7 @@ public abstract class IntegracaoBase {
     @BeforeEach
     void limparBanco() {
         emails.limpar();
+        controleLogin.limparTudo();
         jdbc.update("DELETE FROM dados_vidracaria");
         jdbc.update("DELETE FROM recibos");
         jdbc.update("DELETE FROM contratos");

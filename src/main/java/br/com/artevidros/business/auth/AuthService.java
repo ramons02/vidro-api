@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
     static final String MSG_CREDENCIAIS = "E-mail ou senha inválidos.";
+    static final String MSG_MUITAS = "Muitas tentativas. Aguarde alguns minutos e tente novamente.";
     static final String MSG_EMAIL = "Informe um e-mail válido.";
     static final String MSG_DESATIVADO = "Usuário desativado. Fale com um administrador.";
     static final String MSG_VENCIDA = "Senha provisória vencida. Peça a um administrador para redefinir a senha.";
@@ -40,11 +41,12 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final AuthProperties props;
     private final Clock clock;
+    private final ControleTentativasLogin controle;
     private final SecureRandom random = new SecureRandom();
     private final String hashFalso;
 
     public AuthService(IUsuarioRepository usuarios, IUsuarioService usuarioService, ISessaoRepository sessoes, JwtService jwt, PasswordEncoder encoder,
-            AuthProperties props, Clock clock) {
+            AuthProperties props, Clock clock, ControleTentativasLogin controle) {
         this.usuarios = usuarios;
         this.usuarioService = usuarioService;
         this.sessoes = sessoes;
@@ -52,30 +54,44 @@ public class AuthService {
         this.encoder = encoder;
         this.props = props;
         this.clock = clock;
+        this.controle = controle;
         this.hashFalso = encoder.encode("senha-falsa-para-igualar-o-tempo");
     }
 
+    /**
+     * Login com controle por origem. Respostas de credencial inválida são idênticas para e-mail existente, inexistente
+     * e conta limitada (mesma mensagem, mesmo status, mesmo custo de hash); só o limite por IP responde 429 com
+     * Retry-After, o que não revela nada sobre contas.
+     */
     @Transactional(noRollbackFor = HttpException.class)
-    public Resultado login(LoginRequest req) {
+    public Resultado login(LoginRequest req, String ip) {
         String email = UsuarioService.normalizarEmail(req == null ? null : req.email());
         if (email == null || !EMAIL.matcher(email).matches() || email.length() > 254) {
             throw new HttpException(HttpStatus.BAD_REQUEST, MSG_EMAIL);
         }
         String senha = req.senha() == null ? "" : req.senha();
+        long espera = controle.segundosBloqueioIp(ip);
+        if (espera > 0) {
+            controle.registrarFalhaIp(ip);
+            throw new HttpException(HttpStatus.TOO_MANY_REQUESTS, MSG_MUITAS, null,
+                    Map.of("Retry-After", Long.toString(espera)));
+        }
+        dormir(controle.atrasoMs(email));
         OffsetDateTime agora = OffsetDateTime.now(clock);
         Optional<UsuarioModel> achado = usuarios.buscarPorEmail(email);
+        if (controle.contaBloqueada(email, ip)) {
+            encoder.matches(senha, hashFalso);
+            controle.registrarFalhaIp(ip);
+            throw new HttpException(HttpStatus.UNAUTHORIZED, MSG_CREDENCIAIS);
+        }
         if (achado.isEmpty()) {
             encoder.matches(senha, hashFalso);
+            controle.registrarFalha(email, ip);
             throw new HttpException(HttpStatus.UNAUTHORIZED, MSG_CREDENCIAIS);
         }
         UsuarioModel u = achado.get();
-        if (u.getBloqueadoAte() != null && u.getBloqueadoAte().isAfter(agora)) {
-            throw bloqueada(u.getBloqueadoAte(), agora);
-        }
         if (!encoder.matches(senha, u.getSenhaHash())) {
-            if (usuarios.somarFalha(u.getId()) >= props.maxTentativas) {
-                usuarios.bloquearAte(u.getId(), agora.plusMinutes(props.bloqueioMinutos));
-            }
+            controle.registrarFalha(email, ip);
             throw new HttpException(HttpStatus.UNAUTHORIZED, MSG_CREDENCIAIS);
         }
         if (!u.isAtivo()) {
@@ -85,8 +101,20 @@ public class AuthService {
                 && !u.getSenhaProvisoriaExpiraEm().isAfter(agora)) {
             throw new HttpException(HttpStatus.FORBIDDEN, MSG_VENCIDA);
         }
+        controle.registrarSucesso(email, ip);
         usuarios.zerarFalhas(u.getId());
         return abrirSessao(u, req.manter());
+    }
+
+    private static void dormir(long ms) {
+        if (ms <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** Troca a senha provisória, revoga todas as sessões da conta e abre uma sessão completa nova. */
@@ -153,13 +181,6 @@ public class AuthService {
         LoginDTO dto = new LoginDTO(acesso.valor(), OffsetDateTime.ofInstant(acesso.expiraEm(), clock.getZone()),
                 u.isSenhaProvisoria(), resumo(u));
         return new Resultado(dto, token, validade);
-    }
-
-    private HttpException bloqueada(OffsetDateTime ate, OffsetDateTime agora) {
-        long minutos = Math.max(1, (long) Math.ceil(Duration.between(agora, ate).toSeconds() / 60.0));
-        return new HttpException(HttpStatus.TOO_MANY_REQUESTS,
-                "Muitas tentativas. Tente novamente em " + minutos + (minutos == 1 ? " minuto." : " minutos."),
-                Map.of("bloqueadoAte", ate.toString()));
     }
 
     private static UsuarioResumoDTO resumo(UsuarioModel u) {
