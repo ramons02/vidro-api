@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 /** Valida e normaliza os dados da vidraçaria. As mensagens nunca repetem o valor digitado (LGPD). */
 @Component
 public class DadosVidracariaValidation {
+    static final int MAX_CONTATO_PRIVACIDADE = 120;
     private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}");
     private static final Pattern CEP = Pattern.compile("[0-9]{8}");
     private static final Pattern TELEFONE_DIGITADO = Pattern.compile("[0-9\\s().+-]*");
@@ -50,6 +51,12 @@ public class DadosVidracariaValidation {
         if (email != null && (email.length() > 254 || !EMAIL.matcher(email).matches())) {
             erros.add(new ErroCampo("email", "Informe um e-mail válido."));
         }
+        String contatoPrivacidade = NormalizacaoCliente.textoOpcional(r.contatoPrivacidade());
+        if (contatoPrivacidade != null && (contatoPrivacidade.length() > MAX_CONTATO_PRIVACIDADE
+                || contatoPrivacidade.codePoints().anyMatch(Character::isISOControl))) {
+            erros.add(new ErroCampo("contatoPrivacidade",
+                    "O contato de privacidade deve ter no máximo " + MAX_CONTATO_PRIVACIDADE + " caracteres, em uma linha."));
+        }
         saida.setNome(nome);
         saida.setCnpj(cnpj);
         saida.setLogradouro(logradouro);
@@ -60,6 +67,7 @@ public class DadosVidracariaValidation {
         saida.setCep(cep);
         saida.setTelefone(telefone);
         saida.setEmail(email);
+        saida.setContatoPrivacidade(contatoPrivacidade);
         return erros;
     }
 

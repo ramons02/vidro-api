@@ -101,4 +101,29 @@ class DadosVidracariaTest extends AdminIntegracaoBase {
             assertThat(r.getResponse().getStatus()).isEqualTo(403);
         }
     }
+
+    /** HU-35 (FR-008 a FR-011): contato de privacidade opcional, curto, cifrado e sem eco do valor nos erros. */
+    @Test
+    void contatoDePrivacidadeEOpcionalESalvoCifrado() throws Exception {
+        assertThat(status(chamarJson(put("/api/vidracaria"), OK))).isEqualTo(200);
+        assertThat(corpo(chamar(get("/api/vidracaria"))).get("dados").get("contatoPrivacidade").isNull()).isTrue();
+        String com = OK.replace("}", ",\"contatoPrivacidade\":\"  privacidade@exemplo.com.br  \"}");
+        assertThat(status(chamarJson(put("/api/vidracaria"), com))).isEqualTo(200);
+        JsonNode d = corpo(chamar(get("/api/vidracaria"))).get("dados");
+        assertThat(d.get("contatoPrivacidade").asString()).isEqualTo("privacidade@exemplo.com.br");
+        String guardado = jdbc.queryForObject("SELECT contato_privacidade FROM dados_vidracaria", String.class);
+        assertThat(guardado).startsWith("k").doesNotContain("privacidade", "exemplo");
+    }
+
+    @Test
+    void contatoDePrivacidadeLongoOuComQuebraDeLinhaEhRecusadoSemRepetirOValor() throws Exception {
+        String longo = "x".repeat(121);
+        MvcResult r = chamarJson(put("/api/vidracaria"), OK.replace("}", ",\"contatoPrivacidade\":\"" + longo + "\"}"));
+        assertThat(status(r)).isEqualTo(400);
+        assertThat(corpo(r).get("erros").toString()).contains("contatoPrivacidade", "no máximo 120 caracteres")
+                .doesNotContain(longo);
+        MvcResult q = chamarJson(put("/api/vidracaria"), OK.replace("}", ",\"contatoPrivacidade\":\"a\\nb\"}"));
+        assertThat(status(q)).isEqualTo(400);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dados_vidracaria", Integer.class)).isZero();
+    }
 }

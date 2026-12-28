@@ -16,10 +16,10 @@ import org.junit.jupiter.api.Test;
 class EmpresaPdfServiceTest {
     private final DadosVidracariaService vidracaria = mock(DadosVidracariaService.class);
     private final EmpresaProperties props = new EmpresaProperties("Arte Vidros", "CNPJ 99.999.999/0001-99");
-    private final EmpresaPdfService servico = new EmpresaPdfService(vidracaria, props);
+    private final EmpresaPdfService servico = new EmpresaPdfService(vidracaria, props, "https://app.exemplo.com.br/");
 
     private static DadosVidracariaDTO dados(String nome, String cnpj, String telefone, String email) {
-        return new DadosVidracariaDTO(nome, cnpj, null, null, null, null, null, null, telefone, email, null);
+        return new DadosVidracariaDTO(nome, cnpj, null, null, null, null, null, null, telefone, email, null, null);
     }
 
     @Test

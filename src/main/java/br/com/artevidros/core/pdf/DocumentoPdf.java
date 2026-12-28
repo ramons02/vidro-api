@@ -17,9 +17,6 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
  * com a página. Quebra linhas e páginas sem cortar texto. Cada instância gera um único arquivo, em memória.
  */
 public final class DocumentoPdf {
-    /** Aviso curto de privacidade dos documentos com dado pessoal (HU-32, FR-022): finalidade e canal do titular. */
-    public static final String AVISO_PRIVACIDADE = "Seus dados pessoais são usados só para elaborar e cumprir este documento (LGPD)."
-            + " Para exercer seus direitos de titular, fale com a Arte Vidros.";
     public static final String SLOGAN = LayoutPdf.SLOGAN;
 
     private static final Color INDIGO = LayoutPdf.INDIGO;
@@ -46,7 +43,7 @@ public final class DocumentoPdf {
         this.rotuloRodape = rotuloRodape;
     }
 
-    /** Inclui o aviso de privacidade no rodapé de todas as páginas. */
+    /** Fecha o documento com o bloco de privacidade (HU-35): controlador, finalidade, guarda, canal do titular e site. */
     public DocumentoPdf avisoPrivacidade() {
         this.comAvisoPrivacidade = true;
         return this;
@@ -126,6 +123,9 @@ public final class DocumentoPdf {
     /** Fecha o documento, desenha os rodapés e devolve os bytes. */
     public byte[] gerar() throws IOException {
         try (doc; ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
+            if (comAvisoPrivacidade) {
+                privacidade();
+            }
             fechar();
             rodapes();
             doc.save(saida);
@@ -133,12 +133,15 @@ public final class DocumentoPdf {
         }
     }
 
+    private void privacidade() throws IOException {
+        AvisoPrivacidadePdf aviso = new AvisoPrivacidadePdf(empresa);
+        float h = aviso.altura(LARGURA_UTIL);
+        garantir(h + 14);
+        y = aviso.desenhar(cs, MARGEM, y - 14, LARGURA_UTIL);
+    }
+
     private void rodapes() throws IOException {
-        if (comAvisoPrivacidade) {
-            LayoutPdf.rodapes(doc, empresa, MARGEM, rotuloRodape, AVISO_PRIVACIDADE);
-        } else {
-            LayoutPdf.rodapes(doc, empresa, MARGEM, rotuloRodape);
-        }
+        LayoutPdf.rodapes(doc, empresa, MARGEM, rotuloRodape);
     }
 
     // ----- páginas e desenho -----

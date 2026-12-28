@@ -33,6 +33,7 @@ public class DadosVidracariaService {
 
     private static DadosVidracariaDTO dto(DadosVidracariaModel d) {
         return new DadosVidracariaDTO(d.getNome(), d.getCnpj(), d.getLogradouro(), d.getNumero(), d.getBairro(),
-                d.getCidade(), d.getUf(), d.getCep(), d.getTelefone(), d.getEmail(), d.getAtualizadoEm());
+                d.getCidade(), d.getUf(), d.getCep(), d.getTelefone(), d.getEmail(), d.getContatoPrivacidade(),
+                d.getAtualizadoEm());
     }
 }

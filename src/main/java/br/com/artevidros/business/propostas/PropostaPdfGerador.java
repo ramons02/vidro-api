@@ -1,6 +1,7 @@
 package br.com.artevidros.business.propostas;
 
 import br.com.artevidros.business.orcamentos.StatusOrcamento;
+import br.com.artevidros.core.pdf.AvisoPrivacidadePdf;
 import br.com.artevidros.core.pdf.EmpresaPdf;
 import br.com.artevidros.core.pdf.FonteEmpresaPdf;
 import br.com.artevidros.core.pdf.LayoutPdf;
@@ -96,6 +97,7 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             if (imagemPng != null) {
                 folha.assinatura(imagemPng);
             }
+            folha.privacidade();
             folha.fechar();
             rodapes(doc, empresa, p);
             doc.save(saida);
@@ -104,8 +106,7 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
     }
 
     private void rodapes(PDDocument doc, EmpresaPdf empresa, PropostaDTO p) throws IOException {
-        LayoutPdf.rodapes(doc, empresa, MARGEM, "Proposta " + p.numeroFormatado(),
-                br.com.artevidros.core.pdf.DocumentoPdf.AVISO_PRIVACIDADE);
+        LayoutPdf.rodapes(doc, empresa, MARGEM, "Proposta " + p.numeroFormatado());
     }
 
     // ----- desenho de texto -----
@@ -319,6 +320,16 @@ public class PropostaPdfGerador implements IPropostaPdfGerador {
             texto(cs, normal, 10, Color.BLACK, MARGEM, y, a.assinadoPor());
             y -= 13;
             texto(cs, normal, 9, CINZA, MARGEM, y, "Código de verificação: " + a.codigoVerificacao());
+        }
+
+        /** Bloco curto de privacidade (HU-35) ao fim da proposta; vai para a página seguinte se não couber. */
+        void privacidade() throws IOException {
+            AvisoPrivacidadePdf aviso = new AvisoPrivacidadePdf(empresa);
+            float h = aviso.altura(LARGURA - 2 * MARGEM) + 14;
+            if (y - h < RODAPE) {
+                cabecalho(false);
+            }
+            y = aviso.desenhar(cs, MARGEM, y - 14, LARGURA - 2 * MARGEM);
         }
 
         void totais() throws IOException {

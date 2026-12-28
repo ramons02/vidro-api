@@ -22,6 +22,7 @@ public class ReciboPdfService {
         String numero = String.format("%04d", r.getNumero());
         String data = ContratoRenderizador.data(r.getDataRecebimento());
         return new DocumentoPdf(fonte.empresa(), "Recibo " + numero)
+                .avisoPrivacidade()
                 .cabecalho("Recibo nº " + r.getNumero(), data)
                 .espaco(10)
                 .campo("Valor", ContratoRenderizador.moeda(r.getValor()))
