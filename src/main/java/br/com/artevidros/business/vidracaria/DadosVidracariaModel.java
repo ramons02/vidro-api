@@ -19,5 +19,6 @@ public class DadosVidracariaModel extends BaseModel {
     private String cep;
     private String telefone;
     private String email;
+    private String contatoPrivacidade;
     private OffsetDateTime atualizadoEm;
 }

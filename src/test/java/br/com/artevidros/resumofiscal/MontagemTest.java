@@ -48,7 +48,7 @@ class MontagemTest {
 
     static DadosVidracariaDTO vidracaria() {
         return new DadosVidracariaDTO("Vidraçaria Exemplo", "11222333000181", "Rua das Flores", "100", "Centro",
-                "Belo Horizonte", "MG", "30123456", "3133334444", "contato@exemplo.com.br", null);
+                "Belo Horizonte", "MG", "30123456", "3133334444", "contato@exemplo.com.br", null, null);
     }
 
     @Test

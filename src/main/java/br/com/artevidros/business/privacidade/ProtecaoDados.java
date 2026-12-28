@@ -76,7 +76,20 @@ public class ProtecaoDados {
 
     private List<CampoProtegido> campos() {
         boolean contraido = "CONTRAIDO".equals(fase());
-        return InventarioProtegido.CAMPOS.stream().map(c -> contraido ? c.contraido() : c).toList();
+        return InventarioProtegido.CAMPOS.stream().filter(this::existe).map(c -> contraido ? c.contraido() : c).toList();
+    }
+
+    /**
+     * Colunas criadas depois da contração (V34_6) ainda não existem no banco legado parado antes dela; só essas podem
+     * faltar. Qualquer outra coluna ausente continua sendo erro.
+     */
+    private boolean existe(CampoProtegido c) {
+        if (!InventarioProtegido.POSTERIORES.contains(c.rotulo())) {
+            return true;
+        }
+        Long n = jdbc.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public'"
+                + " AND table_name = ? AND column_name = ?", Long.class, c.tabela(), c.cif());
+        return n != null && n > 0;
     }
 
     /** Cifra os valores em claro que ainda não têm par cifrado, calcula os índices e cifra os arquivos antigos. */
