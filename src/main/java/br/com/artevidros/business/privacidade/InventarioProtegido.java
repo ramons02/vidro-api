@@ -7,6 +7,9 @@ import java.util.List;
 public final class InventarioProtegido {
     private InventarioProtegido() {}
 
+    /** Campos criados depois da contração V34_6 (HU-35), que um banco legado parado antes dela ainda não tem. */
+    static final java.util.Set<String> POSTERIORES = java.util.Set.of("dados_vidracaria.contato_privacidade");
+
     public static final List<CampoProtegido> CAMPOS = List.of(
             CampoProtegido.comIndice("clientes", "nome", "nome_idx", "cliente.nome", NormalizacaoCliente::paraBusca),
             CampoProtegido.comIndice("clientes", "telefone", "telefone_idx", "cliente.telefone", v -> v),
@@ -41,5 +44,6 @@ public final class InventarioProtegido {
             CampoProtegido.soCifrado("dados_vidracaria", "bairro"),
             CampoProtegido.soCifrado("dados_vidracaria", "cep"),
             CampoProtegido.soCifrado("dados_vidracaria", "telefone"),
-            CampoProtegido.soCifrado("dados_vidracaria", "email"));
+            CampoProtegido.soCifrado("dados_vidracaria", "email"),
+            CampoProtegido.soCifrado("dados_vidracaria", "contato_privacidade"));
 }

@@ -102,4 +102,23 @@ class PropostaPdfGeradorTest {
         String t = texto(gerador.gerar(p)).replace("\n", " ").replaceAll("\\s+", " ");
         assertThat(t).contains(longa.substring(0, 60)).contains(longa.substring(longa.length() - 40));
     }
+
+    /** HU-35 (FR-001, FR-007): a proposta fecha com o bloco de privacidade e continua sem dado pessoal do cliente. */
+    @Test
+    void trazOBlocoDePrivacidadeSemDadoPessoalDoCliente() throws Exception {
+        br.com.artevidros.core.pdf.EmpresaPdf empresa = new br.com.artevidros.core.pdf.EmpresaPdf("Vidraçaria Exemplo",
+                "11222333000181", null, null, "privacidade@exemplo.com.br", "https://app.exemplo.com.br");
+        String t = texto(new PropostaPdfGerador(() -> empresa).gerar(ExemplosProposta.exemplo(StatusOrcamento.ENVIADO)));
+        t = t.replaceAll("\\s+", " ");
+        assertThat(t).contains("PRIVACIDADE (LGPD)", "Controlador: Vidraçaria Exemplo", "CNPJ 11222333000181",
+                "pelo prazo exigido pela legislação fiscal e contratual", "privacidade@exemplo.com.br",
+                "Aviso de privacidade completo em https://app.exemplo.com.br/privacidade");
+        assertThat(t).doesNotContain("Telefone", "telefone", "E-mail", "CPF", "Endereço");
+    }
+
+    @Test
+    void semContatoCadastradoAPropostaSaiSemQuebrarEComAvisoCurto() throws Exception {
+        String t = texto(gerador.gerar(ExemplosProposta.exemplo(StatusOrcamento.ENVIADO)));
+        assertThat(t).contains("PRIVACIDADE (LGPD)", "Controlador: Arte Vidros").doesNotContain("Direitos do titular", "null");
+    }
 }

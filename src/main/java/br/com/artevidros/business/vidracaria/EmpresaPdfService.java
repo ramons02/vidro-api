@@ -6,6 +6,7 @@ import br.com.artevidros.core.pdf.EmpresaPdf;
 import br.com.artevidros.core.pdf.FonteEmpresaPdf;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,10 +19,13 @@ public class EmpresaPdfService implements FonteEmpresaPdf {
 
     private final DadosVidracariaService vidracaria;
     private final EmpresaProperties propriedades;
+    private final String urlPublica;
 
-    public EmpresaPdfService(DadosVidracariaService vidracaria, EmpresaProperties propriedades) {
+    public EmpresaPdfService(DadosVidracariaService vidracaria, EmpresaProperties propriedades,
+            @Value("${arte-vidros.url-publica}") String urlPublica) {
         this.vidracaria = vidracaria;
         this.propriedades = propriedades;
+        this.urlPublica = urlPublica;
     }
 
     @Override
@@ -33,11 +37,12 @@ public class EmpresaPdfService implements FonteEmpresaPdf {
             LOG.warn("Dados da vidraçaria indisponíveis para o cabeçalho do PDF; usando a configuração.");
         }
         if (d == null) {
-            return new EmpresaPdf(propriedades.nome(), propriedades.documento(), null, null);
+            return new EmpresaPdf(propriedades.nome(), propriedades.documento(), null, null, null, urlPublica);
         }
         String cnpj = vazio(d.cnpj()) ? propriedades.documento() : ResumoFiscalMontador.formatarDocumento(d.cnpj());
         String telefone = vazio(d.telefone()) ? null : ResumoFiscalMontador.formatarTelefone(d.telefone());
-        return new EmpresaPdf(vazio(d.nome()) ? propriedades.nome() : d.nome(), cnpj, telefone, d.email());
+        return new EmpresaPdf(vazio(d.nome()) ? propriedades.nome() : d.nome(), cnpj, telefone, d.email(),
+                d.contatoPrivacidade(), urlPublica);
     }
 
     private static boolean vazio(String s) {

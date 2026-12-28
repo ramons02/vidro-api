@@ -28,6 +28,7 @@ public class DadosVidracariaRepositoryImpl implements IDadosVidracariaRepository
         d.setCep(cifrador.decifrar(rs.getString("cep")));
         d.setTelefone(cifrador.decifrar(rs.getString("telefone")));
         d.setEmail(cifrador.decifrar(rs.getString("email")));
+        d.setContatoPrivacidade(cifrador.decifrar(rs.getString("contato_privacidade")));
         d.setAtualizadoEm(rs.getObject("atualizado_em", OffsetDateTime.class));
         return d;
     }
@@ -44,13 +45,15 @@ public class DadosVidracariaRepositoryImpl implements IDadosVidracariaRepository
 
     @Override
     public void salvar(DadosVidracariaModel d) {
-        jdbc.update("INSERT INTO dados_vidracaria (nome, cnpj, logradouro, numero, bairro, cidade, uf, cep, telefone, email)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (unico) DO UPDATE SET nome = EXCLUDED.nome,"
+        jdbc.update("INSERT INTO dados_vidracaria (nome, cnpj, logradouro, numero, bairro, cidade, uf, cep, telefone, email,"
+                + " contato_privacidade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (unico) DO UPDATE SET nome = EXCLUDED.nome,"
                 + " cnpj = EXCLUDED.cnpj, logradouro = EXCLUDED.logradouro, numero = EXCLUDED.numero,"
                 + " bairro = EXCLUDED.bairro, cidade = EXCLUDED.cidade, uf = EXCLUDED.uf, cep = EXCLUDED.cep,"
-                + " telefone = EXCLUDED.telefone, email = EXCLUDED.email, atualizado_em = now()",
+                + " telefone = EXCLUDED.telefone, email = EXCLUDED.email,"
+                + " contato_privacidade = EXCLUDED.contato_privacidade, atualizado_em = now()",
                 d.getNome(), cifrador.cifrar(d.getCnpj()), cifrador.cifrar(d.getLogradouro()),
                 cifrador.cifrar(d.getNumero()), cifrador.cifrar(d.getBairro()), d.getCidade(), d.getUf(),
-                cifrador.cifrar(d.getCep()), cifrador.cifrar(d.getTelefone()), cifrador.cifrar(d.getEmail()));
+                cifrador.cifrar(d.getCep()), cifrador.cifrar(d.getTelefone()), cifrador.cifrar(d.getEmail()),
+                cifrador.cifrar(d.getContatoPrivacidade()));
     }
 }
