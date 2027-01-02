@@ -20,7 +20,8 @@ public class OrcamentoMapper {
         return new OrcamentoDTO.ItemDTO(i.getId(), i.getPosicao(), i.getTipo(), i.getMaterialId(), i.getVidroNome(),
                 texto(i.getVidroPrecoM2()), texto(i.getLarguraCm()), texto(i.getAlturaCm()), i.getQuantidade(),
                 texto(i.getAreaM2()), texto(i.getValorVidro()), texto(i.getValorItem()),
-                i.getEsquadria() == null ? null : toEsquadriaDto(i.getEsquadria()));
+                i.getEsquadria() == null ? null : toEsquadriaDto(i.getEsquadria()), i.getProduto(), i.getModeloPeca(),
+                i.getNumFolhas(), i.getCorFerragem());
     }
 
     private OrcamentoDTO.EsquadriaDTO toEsquadriaDto(ItemEsquadriaModel e) {

@@ -7,4 +7,5 @@ import java.math.BigDecimal;
  * (HU-33), o modelo e a categoria da tipologia. Nulos em item de vidro. Nenhum dado pessoal nem valor.
  */
 public record ItemProjeto3dDTO(String tipo, String rotulo, Integer folhas, String corPerfil, String vidro,
-        BigDecimal larguraCm, BigDecimal alturaCm, int quantidade, String modelo, String categoria) {}
+        BigDecimal larguraCm, BigDecimal alturaCm, int quantidade, String modelo, String categoria,
+        String modeloPeca, String corFerragem) {}

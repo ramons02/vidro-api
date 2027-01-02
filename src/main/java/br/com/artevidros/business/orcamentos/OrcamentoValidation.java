@@ -25,6 +25,10 @@ public class OrcamentoValidation implements IOrcamentoValidation {
     static final String MSG_TIPO = "Tipo de item inválido.";
     static final String MSG_DESCONTO = "O desconto deve ficar entre R$ 0,00 e o valor do orçamento.";
     static final String MSG_PAGAMENTO = "Escolha uma forma de pagamento válida.";
+    static final String MSG_PRODUTO = "Escolha o produto.";
+    static final String MSG_MODELO = "Modelo inválido para o produto.";
+    static final String MSG_FOLHAS = "Quantidade de folhas inválida para o modelo.";
+    static final String MSG_COR = "Cor de ferragem inválida.";
 
     private static final Pattern DESCONTO = Pattern.compile("[0-9]{1,12}(\\.[0-9]{1,2})?");
     private static final Pattern PERCENTUAL = Pattern.compile("[0-9]{1,3}(\\.[0-9]{1,2})?");
@@ -87,6 +91,28 @@ public class OrcamentoValidation implements IOrcamentoValidation {
         }
         if (esquadria) {
             EsquadriaValidation.validar(item, base, erros);
+        } else {
+            validarProduto(item, base, erros);
+        }
+    }
+
+    /** Sem nenhum dos campos, o item não tem produto (HU-36); com algum, produto, modelo e folhas valem juntos. */
+    private static void validarProduto(OrcamentoRequest.ItemRequest item, String base, List<ErroCampo> erros) {
+        if (item.produto() == null && item.modeloPeca() == null && item.folhas() == null && item.corFerragem() == null) {
+            return;
+        }
+        if (!CatalogoProduto.existeProduto(item.produto())) {
+            erros.add(new ErroCampo(base + "produto", MSG_PRODUTO));
+            return;
+        }
+        CatalogoProduto.Modelo modelo = CatalogoProduto.modeloDe(item.produto(), item.modeloPeca());
+        if (modelo == null) {
+            erros.add(new ErroCampo(base + "modeloPeca", MSG_MODELO));
+        } else if (modelo.folhas().stream().noneMatch(n -> n.equals(lerQuantidade(item.folhas())))) {
+            erros.add(new ErroCampo(base + "folhas", MSG_FOLHAS));
+        }
+        if (item.corFerragem() != null && !CatalogoProduto.existeCor(item.corFerragem())) {
+            erros.add(new ErroCampo(base + "corFerragem", MSG_COR));
         }
     }
 
