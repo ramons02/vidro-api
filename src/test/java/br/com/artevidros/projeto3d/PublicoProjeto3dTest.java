@@ -47,7 +47,7 @@ class PublicoProjeto3dTest extends Projeto3dTesteBase {
         assertThat(janela.get("modelo").asString()).isEqualTo("JANELA");
         assertThat(janela.get("categoria").asString()).isEqualTo("ALUMINIO");
         assertThat(janela.propertyNames()).containsExactlyInAnyOrder("tipo", "rotulo", "folhas", "corPerfil", "vidro",
-                "larguraCm", "alturaCm", "quantidade", "modelo", "categoria");
+                "larguraCm", "alturaCm", "quantidade", "modelo", "categoria", "modeloPeca", "corFerragem");
     }
 
     @Test

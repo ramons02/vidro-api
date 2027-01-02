@@ -70,6 +70,10 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
         i.setAreaM2(rs.getObject("area_m2", BigDecimal.class));
         i.setValorVidro(rs.getObject("valor_vidro", BigDecimal.class));
         i.setValorItem(rs.getObject("valor_item", BigDecimal.class));
+        i.setProduto(rs.getString("produto"));
+        i.setModeloPeca(rs.getString("modelo_peca"));
+        i.setNumFolhas(rs.getObject("num_folhas", Integer.class));
+        i.setCorFerragem(rs.getString("cor_ferragem"));
         return i;
     };
 
@@ -155,19 +159,21 @@ public class OrcamentoRepositoryImpl implements IOrcamentoRepository {
     @Override
     public long inserirItem(OrcamentoItemModel i) {
         return jdbc.queryForObject("INSERT INTO orcamento_itens (orcamento_id, posicao, tipo, material_id, vidro_nome,"
-                + " vidro_preco_m2, largura_cm, altura_cm, quantidade, area_m2, valor_vidro, valor_item)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class, i.getOrcamentoId(),
+                + " vidro_preco_m2, largura_cm, altura_cm, quantidade, area_m2, valor_vidro, valor_item, produto,"
+                + " modelo_peca, num_folhas, cor_ferragem)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", Long.class, i.getOrcamentoId(),
                 i.getPosicao(), i.getTipo().name(), i.getMaterialId(), i.getVidroNome(), i.getVidroPrecoM2(),
-                i.getLarguraCm(), i.getAlturaCm(), i.getQuantidade(), i.getAreaM2(), i.getValorVidro(), i.getValorItem());
+                i.getLarguraCm(), i.getAlturaCm(), i.getQuantidade(), i.getAreaM2(), i.getValorVidro(), i.getValorItem(),
+                i.getProduto(), i.getModeloPeca(), i.getNumFolhas(), i.getCorFerragem());
     }
 
     @Override
     public void atualizarItem(OrcamentoItemModel i) {
         jdbc.update("UPDATE orcamento_itens SET posicao = ?, tipo = ?, material_id = ?, vidro_nome = ?, vidro_preco_m2 = ?,"
-                + " largura_cm = ?, altura_cm = ?, quantidade = ?, area_m2 = ?, valor_vidro = ?, valor_item = ?"
-                + " WHERE id = ?", i.getPosicao(), i.getTipo().name(), i.getMaterialId(), i.getVidroNome(), i.getVidroPrecoM2(),
+                + " largura_cm = ?, altura_cm = ?, quantidade = ?, area_m2 = ?, valor_vidro = ?, valor_item = ?,"
+                + " produto = ?, modelo_peca = ?, num_folhas = ?, cor_ferragem = ? WHERE id = ?", i.getPosicao(), i.getTipo().name(), i.getMaterialId(), i.getVidroNome(), i.getVidroPrecoM2(),
                 i.getLarguraCm(), i.getAlturaCm(), i.getQuantidade(), i.getAreaM2(), i.getValorVidro(), i.getValorItem(),
-                i.getId());
+                i.getProduto(), i.getModeloPeca(), i.getNumFolhas(), i.getCorFerragem(), i.getId());
     }
 
     @Override

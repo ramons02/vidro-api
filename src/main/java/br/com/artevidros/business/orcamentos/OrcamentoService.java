@@ -334,10 +334,26 @@ public class OrcamentoService implements IOrcamentoService {
                 item.setAreaM2(r.area());
                 item.setValorVidro(r.valor());
                 item.setValorItem(r.valor());
+                aplicarProduto(item, p, p.id() == null ? null : existentes.get(p.id()));
             }
             itens.add(item);
         }
         return itens;
+    }
+
+    /** Escolhas do pedido; sem elas, o item mantém o que já estava gravado (HU-36, research D4). Não mexe no valor. */
+    private static void aplicarProduto(OrcamentoItemModel item, OrcamentoRequest.ItemRequest p, OrcamentoItemModel atual) {
+        if (p.produto() != null) {
+            item.setProduto(p.produto());
+            item.setModeloPeca(p.modeloPeca());
+            item.setNumFolhas(OrcamentoValidation.lerQuantidade(p.folhas()));
+            item.setCorFerragem(p.corFerragem() == null ? CatalogoProduto.COR_PADRAO : p.corFerragem());
+        } else if (atual != null) {
+            item.setProduto(atual.getProduto());
+            item.setModeloPeca(atual.getModeloPeca());
+            item.setNumFolhas(atual.getNumFolhas());
+            item.setCorFerragem(atual.getCorFerragem());
+        }
     }
 
     private MaterialModel vidroAtivo(Long materialId) {

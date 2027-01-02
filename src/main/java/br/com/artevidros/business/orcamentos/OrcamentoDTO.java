@@ -15,7 +15,8 @@ public record OrcamentoDTO(Long id, UUID idLocal, int numero, String numeroForma
     /** {@code esquadria} é nulo para item de vidro. */
     public record ItemDTO(Long id, int posicao, TipoItemOrcamento tipo, Long materialId, String vidroNome,
             String vidroPrecoM2, String larguraCm, String alturaCm, int quantidade, String areaM2, String valorVidro,
-            String valorItem, EsquadriaDTO esquadria) {}
+            String valorItem, EsquadriaDTO esquadria, String produto, String modeloPeca, Integer folhas,
+            String corFerragem) {}
 
     public record EsquadriaDTO(Long tipologiaId, String tipologiaNome, Long linhaId, String linhaNome, Long corId,
             String corNome, int numFolhas, boolean marcoMeiaEsquadria, String precoMetro, String trespasseCm,
