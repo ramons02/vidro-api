@@ -23,7 +23,7 @@ class MontagemTest {
 
     static ItemDTO item(int posicao, String nome, int qtd, String valor) {
         return new ItemDTO((long) posicao, posicao, TipoItemOrcamento.VIDRO, 1L, nome, "380.00", "120.0", "190.0", qtd,
-                "2.28", valor, valor, null);
+                "2.28", valor, valor, null, null, null, null, null);
     }
 
     static OrcamentoDTO orcamento(List<ItemDTO> itens, String valorItens, String instalacao, String desconto, String total,

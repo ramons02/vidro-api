@@ -2,6 +2,7 @@ package br.com.artevidros.business.propostas;
 
 import br.com.artevidros.business.clientes.ClienteModel;
 import br.com.artevidros.business.clientes.IClienteRepository;
+import br.com.artevidros.business.orcamentos.CatalogoProduto;
 import br.com.artevidros.business.orcamentos.IOrcamentoRepository;
 import br.com.artevidros.business.orcamentos.IOrcamentoService;
 import br.com.artevidros.business.orcamentos.OrcamentoDTO;
@@ -328,6 +329,10 @@ public class PropostaService implements IPropostaService {
             String detalhe = "Vão " + medidas + ", vidro " + i.vidroNome() + (i.quantidade() > 1 ? ", " + i.quantidade() + " un" : "");
             return new PropostaDTO.Item(i.posicao(), e.tipologiaNome() + ", " + e.linhaNome() + ", " + e.corNome(), detalhe,
                     i.valorItem());
+        }
+        if (i.modeloPeca() != null) {
+            return new PropostaDTO.Item(i.posicao(), CatalogoProduto.descricao(i.modeloPeca(), i.folhas(), i.corFerragem()),
+                    "vidro " + i.vidroNome() + ", " + medidas + ", " + i.quantidade() + " un", i.valorItem());
         }
         return new PropostaDTO.Item(i.posicao(), "Vidro " + i.vidroNome(), medidas + ", " + i.quantidade() + " un",
                 i.valorItem());
